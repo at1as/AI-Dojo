@@ -113,7 +113,7 @@
         {% endif %}
         <div class="between submit-row">
             <button class="btn quiet" id="hint-btn" type="button" aria-expanded="false" aria-controls="hint-text">{{ icon('hint',19) }}<span>Show hint</span></button>
-            <button class="btn primary" id="submit"><span>{{ 'Run & check' if kind == 'sql' else 'Check answer' }}</span>{{ icon('arrow') }}</button>
+            <button class="btn primary" id="submit" disabled><span>{{ 'Run & check' if kind == 'sql' else 'Check answer' }}</span>{{ icon('arrow') }}</button>
         </div>
         <p id="hint-text" class="panel" hidden>{{ task.hint }}</p>
         <p id="error" role="alert" class="notice" hidden></p>

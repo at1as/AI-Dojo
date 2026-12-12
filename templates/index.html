@@ -19,7 +19,7 @@
     <div class="toolbar">
         <div class="library-title">
             {% if saved %}<h1>Saved challenges</h1>{% else %}<h2>Challenge library</h2>{% endif %}
-            <span class="count" aria-live="polite" aria-atomic="true"><span id="shown">{{ catalog|length }}</span><span class="sr"> challenges</span></span>
+            <span class="count" aria-live="polite" aria-atomic="true"><span id="shown">{{ '…' if saved else catalog|length }}</span><span class="sr"> challenges</span></span>
         </div>
         <div class="search">
             {{ icon('search', 19) }}
@@ -57,7 +57,7 @@
     <div id="filters-active" class="actions" hidden></div>
     <div class="cards" id="cards">
         {% for task in tasks %}
-        <article class="card" data-id="{{ task.id }}" data-difficulty="{{ task.difficulty }}"
+        <article class="card" {% if saved %}hidden{% endif %} data-id="{{ task.id }}" data-difficulty="{{ task.difficulty }}"
                  data-type="{{ formats[task.grading].label }}" data-tags="{{ task.tags|join(',') }}">
             {{ badge(task.grading) }}
             {{ bookmark(task) }}

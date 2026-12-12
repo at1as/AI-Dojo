@@ -23,6 +23,10 @@ async function audit(page) {
 async function check(page, base) {
     const errors = [];
     const text = selector => page.locator(selector).textContent();
+    const follow = async selector => {
+        await page.click(selector);
+        await page.waitForLoadState('load');
+    };
     const grade = async expected => {
         await page.click('#submit');
         await page.waitForSelector('#score');
@@ -49,9 +53,9 @@ async function check(page, base) {
     assert.equal(await text('#shown'), '18');
     await page.click('[data-view="grid"]');
     await page.click('.card:first-child .bookmark');
-    await page.click('nav a[href*="saved"]');
+    await follow('nav a[href*="saved"]');
     assert.equal(await text('#shown'), '1');
-    await page.click('.card:visible h3 a');
+    await follow('.card:visible h3 a');
 
     await audit(page);
     await page.click('#hint-btn');
@@ -67,7 +71,7 @@ async function check(page, base) {
     await page.reload();
     assert.equal(await text('#solved'), '1');
     assert(await page.isChecked('input[value="b"]'));
-    await page.click('#continue');
+    await follow('#continue');
 
     await audit(page);
     await page.check('input[value="1"]');
@@ -77,7 +81,7 @@ async function check(page, base) {
     await page.check('input[value="2"]');
     await grade(5);
     await audit(page);
-    await page.click('#continue');
+    await follow('#continue');
 
     await audit(page);
     await grade(3);
@@ -86,7 +90,7 @@ async function check(page, base) {
     const solution = 'SELECT name, IFNULL(SUM(total),0) total_spend FROM users LEFT JOIN orders ON id=user_id GROUP BY id';
     await page.fill('#editor', solution);
     await page.goto(base);
-    await page.click('#start');
+    await follow('#start');
     assert.equal(await page.inputValue('#editor'), solution);
     await grade(5);
     await page.click('summary');
@@ -104,7 +108,7 @@ async function check(page, base) {
     assert.equal(await text('#solved'), '4');
     await audit(page);
 
-    await page.click('.progress-link');
+    await follow('.progress-link');
     await audit(page);
     assert.equal(await text('#total'), '4');
     const download = page.waitForEvent('download');
@@ -116,7 +120,7 @@ async function check(page, base) {
     await Promise.all([page.waitForEvent('load'), page.click('#reset')]);
     await page.waitForSelector('#no-activity');
     assert.equal(await text('#solved'), '0');
-    await page.click('nav a[href*="saved"]');
+    await follow('nav a[href*="saved"]');
     assert.equal(await text('#shown'), '1');
     await page.click('.card:visible .bookmark');
     assert(await page.isVisible('#no-saves'));
