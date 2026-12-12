@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% set page = "progress" %}
+{% block title %}My progress · AI Dojo{% endblock %}
+{% block body %}
+<div class="wrap reading progress-page">
+    <div class="intro">
+        <h1>My progress</h1>
+        <p>Earn 5/5 to solve a challenge. Your best scores, latest answers and drafts stay in this browser.</p>
+    </div>
+    <section class="panel overview" aria-label="Progress by format">
+        <div class="between">
+            <h2><span id="total"></span> of {{ catalog|length }} solved</h2>
+            <a class="text-btn" href="/" id="resume"><span>Start practicing</span> {{ icon('arrow') }}</a>
+        </div>
+        <div class="categories">
+            {% for kind in formats %}
+            <a class="category" data-kind="{{ kind }}" href="/?type={{ formats[kind].label|urlencode }}#library">
+                {{ badge(kind) }}
+                <span></span>
+                <progress max="1" value="0" aria-label="{{ formats[kind].label }} solved"></progress>
+            </a>
+            {% endfor %}
+        </div>
+    </section>
+    <section class="recent">
+        <div class="between">
+            <h2>Recent practice</h2>
+            <button class="text-btn" id="export">{{ icon('download',17) }} Export report</button>
+        </div>
+        <div class="panel">
+            <p id="no-activity">Your attempts and drafts will appear here.</p>
+            <div id="history"></div>
+        </div>
+    </section>
+    <details id="legacy" hidden>
+        <summary>Previous edition</summary>
+        <p>These challenges have changed. Your original grades are kept separately and do not count toward this edition.</p>
+        <button class="text-btn" id="archive">{{ icon('download') }} Download original grades</button>
+    </details>
+    <button class="text-btn" id="reset">Reset progress</button>
+</div>
+{% endblock %}

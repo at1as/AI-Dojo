@@ -1,0 +1,7 @@
+product,event,amount
+Folio,sale,24
+Ink,sale,12
+Folio,refund,6
+Pen,pending,7
+Ink,refund,12
+Nib,refund,4

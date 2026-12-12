@@ -1,140 +1,148 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{{ task.title }} - AI Literacy Dojo</title>
-    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
-</head>
-<body>
-    <div class="container">
-        <header>
-            <div class="brand-links">
-                <a class="icon-btn" href="https://github.com/at1as/ai-dojo" target="_blank" rel="noopener noreferrer" aria-label="View on GitHub" title="View on GitHub">
-                    <svg width="18" height="18" viewBox="0 0 16 16" fill="currentColor" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-                        <path fill-rule="evenodd" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/>
-                    </svg>
-                </a>
-                <button id="about-btn" class="about-btn" type="button">About</button>
-            </div>
-            <a href="/" class="back-link">&larr; Back to Tasks</a>
-            <h1>{{ task.title }}</h1>
-            <p class="task-description">{{ task.description }}</p>
-            {% if task.files %}
-                <div class="task-files">
-                    <strong>Task Files:</strong>
-                    {% for file in task.files %}
-                        <div class="file-item">
-                            <span>{{ file.split('/')[-1] }}</span>
-                            <div class="file-actions">
-                                <a href="{{ url_for('static', filename=file) }}" download>Download</a>
-                                <button class="view-btn" data-filepath="{{ file }}">View</button>
-                                                                <button class="copy-btn" data-filepath="{{ file }}">Copy</button>
-                                <button class="copy-chat-btn" data-filepath="{{ file }}">Copy to Chat</button>
-                            </div>
+{% extends "base.html" %}
+{% set page = "task" %}
+{% set kind = task.grading %}
+{% set lab = kind in ['sql','yaml'] %}
+{% block title %}{{ task.title }} · AI Dojo{% endblock %}
+{% block body %}
+<div class="wrap practice" data-task="{{ task.id }}" data-kind="{{ kind }}" data-field="{{ formats[kind].field }}">
+    <div class="between task-nav">
+        <a class="text-btn" id="return" href="/#library">{{ icon('back') }} <span>Challenge library</span></a>
+        <div class="actions">
+            <a id="prev" class="icon-btn" aria-label="Previous challenge" hidden>{{ icon('back', 17) }}</a>
+            <span id="position"></span>
+            <a id="next" class="icon-btn" aria-label="Next challenge" hidden>{{ icon('arrow', 17) }}</a>
+            {{ bookmark(task) }}
+        </div>
+    </div>
+    <div class="intro">
+        <div class="actions">{{ badge(kind) }}{{ meta(task) }}</div>
+        <h1>{{ task.title }}</h1>
+        <p>{{ task.description }}</p>
+    </div>
+    <form id="work">
+        {% if kind == 'select-prompt' %}
+        <fieldset class="choices">
+            <legend>Which prompt would you use?</legend>
+            {% for key in ['a', 'b'] %}
+            <label class="panel choice">
+                <span class="between"><strong>Prompt {{ key|upper }}</strong>
+                    <input type="radio" name="answer" value="{{ key }}">
+                </span>
+                <span>{{ task['prompt_' ~ key] }}</span>
+                <strong class="assessment" hidden></strong>
+            </label>
+            {% endfor %}
+        </fieldset>
+        {% elif kind == 'review' %}
+        <div class="split review-work">
+            <section class="panel source">
+                <h2>{{ task.source_label }}</h2>
+                <p>{{ task.source|trim }}</p>
+            </section>
+            <fieldset class="claims">
+                <legend>Flag every unsupported claim</legend>
+                {% for claim in task.claims %}
+                <label class="panel choice claim">
+                    <input type="checkbox" name="flags" value="{{ loop.index0 }}">
+                    <span>{{ claim.text }}<strong class="assessment" hidden></strong></span>
+                </label>
+                {% endfor %}
+            </fieldset>
+        </div>
+        {% else %}
+        <div class="split lab">
+            <div class="materials">
+                {% if kind == 'sql' %}
+                <h2>Sample data</h2>
+                {% for table in task.tables %}
+                <section class="panel sample">
+                    <div class="between">
+                        <h3>{{ table.name }}</h3>
+                        <div class="actions">
+                            <button type="button" class="icon-btn" data-copy="{{ task.files[loop.index0] }}" title="Copy CSV" aria-label="Copy {{ table.name }} CSV">{{ icon('copy',16) }}</button>
+                            <a class="icon-btn" href="/static/{{ task.files[loop.index0] }}" title="Download CSV" aria-label="Download {{ table.name }} CSV" download>{{ icon('download',17) }}</a>
                         </div>
-                    {% endfor %}
+                    </div>
+                    <div class="table-wrap">
+                        <table aria-label="{{ table.name }}">
+                            <thead><tr>{% for name in table.columns %}<th>{{ name }}</th>{% endfor %}</tr></thead>
+                            <tbody>
+                                {% for row in table.rows %}<tr>{% for col in row %}<td>{{ col }}</td>{% endfor %}</tr>{% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+                {% endfor %}
+                <p>Return <code>{{ task.columns|join(', ') }}</code> in this order. Your query runs against these tables and a second dataset.</p>
+                {% else %}
+                <h2>Contract checklist</h2>
+                <section class="panel contract">
+                    <h3>GET /users</h3>
+                    <p>Keep the <code>'200'</code> response. Specify the type of each item in the JSON array.</p>
+                    <h3>POST /users</h3>
+                    <p>Require the request body. Set its media type to <code>application/json</code> and correct the success status.</p>
+                    <div class="actions">
+                        <button type="button" class="text-btn" data-copy="{{ task.files[0] }}">{{ icon('copy',16) }} Copy original</button>
+                        <a class="text-btn" href="/static/{{ task.files[0] }}" download>{{ icon('download',16) }} Download</a>
+                    </div>
+                </section>
+                <p>This lab checks the listed fields only. For a full API review, run an OpenAPI validator and test a request against the service.</p>
+                {% endif %}
+            </div>
+            <section class="workspace">
+                <h2><label for="editor">Your {{ 'query' if kind == 'sql' else 'contract' }}</label></h2>
+                <div class="editor">
+                    <div class="between">
+                        <strong>{{ 'SQLite' if kind == 'sql' else 'YAML' }}</strong>
+                        <div class="actions">
+                            <button type="button" class="text-btn" id="restore">{{ icon('again',15) }} Restore starter</button>
+                            <button type="button" class="text-btn" id="copy-code">{{ icon('copy',15) }} Copy</button>
+                        </div>
+                    </div>
+                    <div class="code">
+                        <pre id="lines" aria-hidden="true"></pre>
+                        <textarea id="editor" rows="{{ 13 if kind == 'sql' else 22 }}" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off" maxlength="{{ 4096 if kind == 'sql' else 12000 }}">{{ task.starter }}</textarea>
+                    </div>
                 </div>
-            {% endif %}
-        </header>
-
-        <main>
-            <div class="chat-container">
-                <div id="chat-box" class="chat-box"></div>
-            </div>
-
-            <form id="chat-form" class="chat-form">
-                <textarea id="user-input" placeholder="Type your message... (Shift+Enter for new line)" rows="1"></textarea>
-                <button type="submit">Send</button>
-            </form>
-            <div class="task-actions">
-                <button id="export-chat-btn" class="secondary-btn">Export Chat</button>
-                <button id="complete-btn" class="complete-btn" disabled>Complete Task</button>
-            </div>
-        </main>
-
-        <!-- Move grading containers outside of <main> so they are visible when main is hidden -->
-        <div id="grading-in-progress" class="grading-result" style="display: none;">
-            <h2>Grading in Progress...</h2>
-            <p>Please wait while your submission is being evaluated.</p>
-        </div>
-        <div id="grading-result" class="grading-result" style="display: none;"></div>
-    </div>
-
-    <script>
-        const taskId = "{{ task_id }}";
-        const taskGradingType = "{{ task.grading }}";
-    </script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/showdown/2.1.0/showdown.min.js"></script>
-    <script src="{{ url_for('static', filename='script.js') }}"></script>
-
-    <!-- About Modal -->
-    <div id="about-modal" class="modal" style="display: none;">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h2>About AI Dojo</h2>
-                <span class="close-btn">&times;</span>
-            </div>
-            <div>
-                <p>This is a free, open-source project created by <a href="https://www.jasonwillems.com" target="_blank" rel="noopener noreferrer">Jason Willems</a>. Feel free to fork it or submit a PR.</p>
-                <p>You can add new tasks in the YAML spec at <code>tasks.yaml</code>.</p>
-                <p><a href="https://github.com/at1as/ai-dojo" target="_blank" rel="noopener noreferrer">View on GitHub</a></p>
-            </div>
-        </div>
-    </div>
-    <script>
-        (function(){
-            const aboutBtn = document.getElementById('about-btn');
-            const aboutModal = document.getElementById('about-modal');
-            if (aboutBtn && aboutModal) {
-                const closeBtn = aboutModal.querySelector('.close-btn');
-                aboutBtn.addEventListener('click', () => aboutModal.style.display = 'flex');
-                if (closeBtn) closeBtn.addEventListener('click', () => aboutModal.style.display = 'none');
-                window.addEventListener('click', (e) => { if (e.target === aboutModal) aboutModal.style.display = 'none'; });
-            }
-        })();
-    </script>
-
-    <!-- Modal for YAML Submission -->
-    <div id="yaml-modal" class="modal" style="display: none;">
-        <div class="modal-content">
-            <h3>Submit Your Final YAML Spec</h3>
-            <p>Please paste your final YAML spec below to be graded.</p>
-            <textarea id="yaml-submission-input" rows="10"></textarea>
-            <div class="modal-buttons-right">
-                <button id="cancel-yaml-submission" class="secondary-btn">Cancel</button>
-                <button id="submit-yaml-spec" class="complete-btn">Submit for Grading</button>
-            </div>
-        </div>
-    </div>
-
-    <!-- Modal for SQL Submission -->
-    <div id="sql-modal" class="modal" style="display: none;">
-        <div class="modal-content">
-            <h3>Submit Your Final SQL Query</h3>
-            <p>Please paste your final SQL query below to be graded.</p>
-            <textarea id="sql-submission-input" rows="10"></textarea>
-            <div class="modal-buttons-right">
-                <button id="cancel-sql-submission" class="secondary-btn">Cancel</button>
-                <button id="submit-sql-query" class="complete-btn">Submit for Grading</button>
-            </div>
-        </div>
-    </div>
-
-    <!-- Modal for viewing file content -->
-    <div id="file-modal" class="modal" style="display: none;">
-        <div class="modal-content">
-            <span class="close-btn">&times;</span>
-            <div class="modal-header">
-                <h3 id="modal-filename"></h3>
-                                <div class="modal-buttons">
-                    <button id="modal-copy-chat-btn">Copy to Chat</button>
-                    <button id="modal-copy-btn">Copy to Clipboard</button>
+                <div class="between editor-note">
+                    <span id="draft-info"></span>
+                    {% if coach %}<button type="button" id="coach-btn" class="text-btn">{{ icon('messages') }} Ask AI coach</button>{% endif %}
                 </div>
-            </div>
-            <pre id="modal-file-content"></pre>
+            </section>
         </div>
-    </div>
-</body>
-</html>
+        {% endif %}
+        <div class="between submit-row">
+            <button class="btn quiet" id="hint-btn" type="button" aria-expanded="false" aria-controls="hint-text">{{ icon('hint',19) }}<span>Show hint</span></button>
+            <button class="btn primary" id="submit"><span>{{ 'Run & check' if kind == 'sql' else 'Check answer' }}</span>{{ icon('arrow') }}</button>
+        </div>
+        <p id="hint-text" class="panel" hidden>{{ task.hint }}</p>
+        <p id="error" role="alert" class="notice" hidden></p>
+    </form>
+    <section class="panel feedback" tabindex="-1" aria-labelledby="verdict" hidden>
+        <div class="between"><h2 id="verdict"></h2><strong id="score"></strong></div>
+        <p id="explanation"></p>
+        <div id="details"></div>
+        <p class="lesson"><strong>For next time</strong> <span></span></p>
+        <div class="actions">
+            <button class="btn outline" id="retry">{{ icon('again',17) }} <span>Try again</span></button>
+            <a class="btn primary" id="continue"><span>Next challenge</span> {{ icon('arrow') }}</a>
+        </div>
+    </section>
+</div>
+{% if lab and coach %}
+<dialog id="coach" aria-labelledby="coach-title">
+    <div class="between"><h2 id="coach-title">AI coach</h2><button class="icon-btn" id="dismiss" aria-label="Close coach">{{ icon('close') }}</button></div>
+    <p>Sending a message shares this chat and the lab files with your configured AI provider. Keep private data out of your draft.</p>
+    <div id="transcript" role="log" aria-label="Coach conversation"></div>
+    <form id="chat">
+        <label><input type="checkbox" id="attach" checked> Include the current editor contents</label>
+        <textarea aria-label="Message" placeholder="What edge case am I missing?" maxlength="4000" rows="3" required></textarea>
+        <p id="chat-error" role="alert" class="notice" hidden></p>
+        <div class="between">
+            <button class="text-btn" id="export-chat" type="button" disabled>{{ icon('download') }} Export chat</button>
+            <button class="btn primary">Send {{ icon('arrow') }}</button>
+        </div>
+    </form>
+</dialog>
+{% endif %}
+{% endblock %}

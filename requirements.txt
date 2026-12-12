@@ -1,5 +1,4 @@
-Flask
-PyYAML
-openai
-python-dotenv
-pandas
+Flask>=3.1,<4
+PyYAML>=6,<7
+openai>=1.50,<3
+python-dotenv>=1,<2

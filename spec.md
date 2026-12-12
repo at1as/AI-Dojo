@@ -1,159 +1,54 @@
+# Writing an AI Dojo challenge
 
-# 🥋 AI Dojo — Spec
+Start with a mistake someone could make at work. Give the learner enough context to catch it. Finish with one habit they can use on a different problem.
 
-## 1. Context
+## Add a prompt choice
 
-We want to build a lightweight, open-source tool for training employees (or anyone) to use LLMs effectively for real-world tasks.
-
-The tool provides **tasks/challenges** (e.g., “Fix this OpenAPI spec and confirm it validates” or “Write a SQL query to join two tables”). The user interacts with an AI assistant to solve the problem, and when they mark the task as complete, the system **grades their conversation**.
-
-Over time, this grows from subjective AI-based grading to objective auto-grading (like LeetCode for AI + task literacy).
-
-The goal:
-
-* Make AI literacy **practical and measurable**.
-* Allow **easy addition of new problems** (structured, not hardcoded).
-* Start dead simple (no DB, just Flask + LLM API).
-
----
-
-## 2. Milestones
-
-### **v1**
-
-* User selects a task from a list.
-* They interact with the AI assistant to solve it.
-* When done, they press **"Complete"**.
-* The system sends the **conversation transcript + task definition** to an LLM to **grade**.
-* Output: score (1–5), rubric-based feedback, and next steps.
-* Tasks may include downloadable files (e.g., `openapi.yaml`).
-
-### **v2**
-
-* Support **auto-grading tasks**:
-
-  * CSV upload with expected parsing result.
-  * SQL queries executed against a small in-memory DB.
-  * Code execution in a sandbox (Python-only at first).
-* Hybrid grading: objective pass/fail + LLM transcript evaluation.
-
-### **v3**
-
-* **Add/manage tasks via structured config (YAML/JSON)**.
-
-  * Each task defines:
-
-    ```yaml
-    id: openapi-validate
-    title: "Fix this OpenAPI spec"
-    description: "Download the provided spec and use AI to help validate/fix it."
-    files: ["specs/broken_openapi.yaml"]
-    grading: "llm" # or "sql", "csv", "code"
-    rubric: "Check if the user verified with openapi-cli and explained their process."
-    ```
-* Ability for admins to contribute new tasks easily.
-
-### **v4+ (Future Enhancements)**
-
-* User accounts, authentication, progress tracking.
-* Leaderboards / gamification (scores, badges).
-* Analytics on common failure points (“Most users struggle with SQL joins”).
-* Multi-model support (Anthropic, local LLMs).
-* Enterprise mode: private tasks using company-specific data.
-
----
-
-## 3. Pitfalls / Open Questions
-
-* **Self-grading with LLMs**:
-
-  * Bias risk (model grading itself).
-  * Mitigation: fixed rubrics, multiple grader runs, ensemble grading.
-
-* **Auto-grading correctness**:
-
-  * SQL: many correct answers possible → need canonical result comparison, not string match.
-  * Code execution: must sandbox securely (Docker, Pyodide, or external service).
-
-* **Task authoring**:
-
-  * Need a structured, flexible format (YAML/JSON) so tasks aren’t hardcoded in Python.
-  * Pitfall: complexity creep if too many grading types.
-  * Solution: start with `"llm" | "sql" | "csv"` grading modes, extend later.
-
-* **Context handling**:
-
-  * Do we persist conversation? Or resend the full transcript every time?
-  * For v1: resend entire transcript (small scale, simple).
-  * Later: maintain conversation state + store in DB.
-
----
-
-## 4. Examples / Extended Context
-
-### Example Task (v1)
+Append an entry to [tasks.yaml](tasks.yaml). The order of entries determines the order of practice. Keep IDs stable because they appear in links and browser storage. Choose a new ID if a revision changes the answer. Set `visible: false` to hide a draft.
 
 ```yaml
-id: sql-basic
-title: "Write a SQL query"
-description: "Given tables `users(id, name)` and `orders(user_id, total)`, write a query to return each user with their total spend."
-grading: "llm"
-rubric: "Did the query join correctly, group by, and sum totals? Were edge cases considered?"
+- id: choose-a-migration-plan
+  title: A migration plan
+  summary: Get a plan that leaves room to roll back a risky upgrade.
+  difficulty: Medium
+  minutes: 3
+  tags: [Planning, Data quality]
+  grading: select-prompt
+  description: A team has a two-hour maintenance window and must be able to restore the previous format.
+  prompt_a: Plan the migration in stages. For each stage, give a time estimate, a check and a rollback trigger. Flag any unknown durations.
+  prompt_b: Write a detailed two-hour migration schedule. Include owners, start times and a final check that all records transferred.
+  correct_answer: a
+  examples:
+    - Time a restore on a copy first. Measure the latest safe rollback point before scheduling the cutover.
+    - Export at 09:00, convert at 09:30, import at 10:00 and compare row counts at 10:55.
+  explanation: A asks how the team would recover. B fills the entire window before checking the result.
+  hint: Imagine the last check fails with five minutes left.
+  takeaway: Plan the exit before committing to a cutover time.
 ```
 
-### Example Task (v2)
+Make both prompts plausible. Include an example response for each in A/B order. These are illustrative excerpts authored alongside the challenge. Keep explanations tied to the situation in the brief.
 
-```yaml
-id: csv-parse
-title: "Parse CSV with CLI"
-description: "Upload a CSV and transform it into JSON with AI’s help."
-grading: "csv"
-expected_output: "parsed/example.json"
-```
+## Other formats
 
-### Example Interaction Flow
+The common fields are `id`, `title`, `summary`, `difficulty`, `minutes`, `tags`, `grading`, `description`, `hint` and `takeaway`. Use plain text and choose Easy, Medium or Hard. The catalog search covers titles, summaries, formats, difficulties and tags.
 
-1. User picks “Fix OpenAPI Spec” task.
-2. They download `broken_openapi.yaml`.
-3. They chat with AI: “What’s wrong with this spec? How do I fix it?”
-4. When satisfied, they hit **Complete**.
-5. Transcript + task rubric → Grader LLM.
-6. Grader responds:
+### Fact checks
 
-   * Score: 4/5
-   * Feedback: “Good job validating with openapi-cli. You missed adding a response schema to /users endpoint.”
+Use `grading: review`. Supply a short `source_label`, a multiline `source` and four `claims`. Give each claim a `text`, a Boolean `supported` and a `reason` that points to the evidence. Include at least one unsupported claim. The learner flags the unsupported claims. Each correct judgment adds a point to the starting score of one.
 
----
+### SQL labs
 
-## 5. Tech Stack Preference
+Use `grading: sql`. Study `sql-autograded` for an example.
 
-* **Backend**: Flask (lightweight, simple routes).
-* **Frontend**: Minimal (could start with plain HTML/JS or simple JS library if needed).
-* **LLM**: OpenAI API (`gpt-4o-mini` for grading + conversation).
-* **Data**:
+- Put small CSV files under `static/data/` and list them in `files` relative to `static/`. A file named `users.csv` creates the table `users`. Columns containing only integer values are stored as integers. Other columns are text.
+- Set `columns` to the required output names, in order. Provide a plausible but flawed `starter` query and a working `solution`. The grader compares rows as multisets, preserving duplicates and ignoring row order.
+- Add `extra_rows` keyed by table name. The grader appends these rows to the original tables for a second run. Use an edge case that breaks a shortcut and explain the issue in `edge`.
+- Use a single SQLite SELECT and keep outputs under 50 rows. The preview shows up to ten rows. The [grader](grading.py) limits query operations and functions for these small exercises.
 
-  * v1: In-memory task definitions (YAML/JSON).
-  * v2+: Add DB (Postgres or SQLite).
-* **File handling**:
+### API lab
 
-  * v1: Static files downloadable.
-  * v2: Allow file upload + parsing.
-* **Session handling**:
+The `yaml` format loads its starter from the first entry in `files`. Its checks are specific to the bundled inline `/users` contract. To target another contract, extend the checks in [grading.py](grading.py), the checklist in [task.html](templates/task.html) and the tests together.
 
-  * v1: Stateless (resend transcript each time).
-  * Later: Persistent sessions + user login.
+## Before submitting
 
----
-
-## 6. Roadmap Summary
-
-1. **v1 (MVP)**: Task list → AI convo → User marks complete → LLM grades transcript.
-2. **v2**: Auto-grading support for CSV, SQL, simple code execution.
-3. **v3**: Structured task authoring via YAML/JSON.
-4. **v4+**: User accounts, gamification, analytics, enterprise support.
-
----
-
-⚡️ This is essentially **“LeetCode for AI Literacy”**, starting simple and extensible over time.
-
----
+Restart Flask after changing the catalog. Run `make test`, open the challenge, try the most tempting wrong answer and then solve it. Check that the hint gives a useful next step, the explanation identifies the error and a retry preserves the learner’s work where appropriate. Use fictional inputs. All files in `static/` are public to anyone who can reach the app.

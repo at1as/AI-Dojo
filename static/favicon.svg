@@ -1,4 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" rx="12" ry="12" fill="#ffffff"/>
-  <text x="50%" y="50%" dominant-baseline="central" text-anchor="middle" font-size="44">🥋</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
+  <circle cx="24" cy="17.4" r="15.4" fill="#db482e"/>
+  <path fill="#132638" d="M1 11Q24 16.6 47 11L44 17Q24 20.5 4 17ZM6 20Q24 22 42 20V23H26V28H44V31.5H4V28H22V23H6Z"/>
+  <path fill="#132638" d="M11 21H16L14.8 42H9ZM32 21H37L39 42H33.2ZM8 42H16V45H8ZM32 42H40V45H32Z"/>
 </svg>

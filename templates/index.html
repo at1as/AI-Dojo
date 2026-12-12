@@ -1,137 +1,89 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AI Dojo</title>
-    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
-</head>
-<body>
-    <div class="container">
-        <header>
-            <div class="brand-links">
-                <a class="icon-btn" href="https://github.com/at1as/ai-dojo" target="_blank" rel="noopener noreferrer" aria-label="View on GitHub" title="View on GitHub">
-                    <svg width="18" height="18" viewBox="0 0 16 16" fill="currentColor" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-                        <path fill-rule="evenodd" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/>
-                    </svg>
-                </a>
-                <button id="about-btn" class="about-btn" type="button">About</button>
-            </div>
-            <h1>🥋 AI Dojo</h1>
-            <p>A place to practice and improve your skills in using AI to solve real-world engineering tasks.</p>
-            <div class="header-meta">
-                <span id="solved-counter"></span>
-                <button id="best-practices-btn" class="complete-btn">LLM Best Practices</button>
-                <button id="view-report-btn" class="secondary-btn">View Report Card</button>
-                <button id="clear-cache-btn" class="secondary-btn">Clear Cache</button>
-            </div>
-        </header>
-        <div class="filters">
-            <div class="multiselect" id="status-filter">
-                <button class="multiselect-btn">Status</button>
-                <div class="multiselect-options" style="display: none;">
-                    <label><input type="checkbox" value="solved" /> Solved</label>
-                    <label><input type="checkbox" value="unsolved" /> Unsolved</label>
-                </div>
-            </div>
-            <div class="multiselect" id="difficulty-filter">
-                <button class="multiselect-btn">Difficulty</button>
-                <div class="multiselect-options" style="display: none;">
-                    <label><input type="checkbox" value="easy" /> Easy</label>
-                    <label><input type="checkbox" value="medium" /> Medium</label>
-                    <label><input type="checkbox" value="hard" /> Hard</label>
-                </div>
-            </div>
-            <div class="multiselect" id="tag-filter">
-                <button class="multiselect-btn">Tags</button>
-                <div class="multiselect-options" style="display: none;">
-                    <!-- Tags will be populated by JavaScript -->
-                </div>
-            </div>
-            <button id="clear-filters-btn" class="secondary-btn" disabled>Clear All</button>
-        </div>
-        <!-- Report Card Modal -->
-        <div id="report-card-modal" class="modal" style="display: none;">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <h2>Your Report Card</h2>
-                    <span class="close-btn">&times;</span>
-                </div>
-                <pre id="report-card-content"></pre>
-                <div class="modal-buttons-right">
-                    <button id="export-from-modal-btn" class="complete-btn">Export as Markdown</button>
-                </div>
-            </div>
-        </div>
-
-        <!-- LLM Best Practices Modal -->
-        <div id="best-practices-modal" class="modal" style="display: none;">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <h2>LLM Best Practices</h2>
-                    <span class="close-btn">&times;</span>
-                </div>
-                <div id="best-practices-content"></div>
-                <div class="modal-buttons-right">
-                    <label style="display:flex; align-items:center; gap:8px; margin-right:auto;">
-                        <input type="checkbox" id="dont-show-best-practices-again" />
-                        Don't show again
-                    </label>
-                    <button id="close-best-practices-footer" class="secondary-btn">Close</button>
-                </div>
-            </div>
-        </div>
-
-        <div class="task-list">
-            <div id="no-results-message" style="display: none;">No tasks match your current filters.</div>
-            {% for task_id, task in tasks.items() %}
-                <a href="{{ url_for('task', task_id=task_id) }}" class="task-item" data-difficulty="{{ task.difficulty }}" data-tags="{{ task.tags | join(',') }}">
-                    <h2>{{ task.title }} <span class="score-display" data-task-id="{{ task_id }}"></span></h2>
-                    <p class="task-description">{{ task.description }}</p>
-                    {% if task.tags %}
-                        <div class="tags">
-                            {% if task.difficulty %}
-                                <span class="tag difficulty-{{ task.difficulty | lower }}">{{ task.difficulty }}</span>
-                            {% endif %}
-                            {% for tag in task.tags %}
-                                <span class="tag">{{ tag }}</span>
-                            {% endfor %}
-                        </div>
-                    {% endif %}
-                </a>
-            {% endfor %}
+{% extends "base.html" %}
+{% set page = "index" %}
+{% block title %}{% if saved %}Saved challenges · AI Dojo{% else %}{{ super() }}{% endif %}{% endblock %}
+{% block body %}
+{% if not saved %}
+<section class="hero">
+    <img src="/static/dojo.webp" alt="" fetchpriority="high" width="2061" height="763">
+    <div class="wrap hero-copy">
+        <h1>Sharpen your AI skills<span>.</span></h1>
+        <p>Practice writing better prompts, spotting AI mistakes, and fixing generated code with hands-on challenges.</p>
+        <div class="actions">
+            <a class="btn primary" href="/task/{{ catalog[0].id }}" id="start"><span>Start practicing</span>{{ icon('arrow', 20) }}</a>
+            <button class="btn quiet" id="shuffle">{{ icon('shuffle', 19) }} Random challenge</button>
         </div>
     </div>
-    <!-- About Modal -->
-    <div id="about-modal" class="modal" style="display: none;">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h2>About AI Dojo</h2>
-                <span class="close-btn">&times;</span>
-            </div>
-            <div>
-                <p><b>🥋 AI Dojo</b> is a MIT licensed, open-source project created by <a href="https://www.jasonwillems.com" target="_blank" rel="noopener noreferrer">Jason Willems</a>, a NYC-based software engineer and operator who is passionate about AI.</p>
-                <p>AI Dojo was created to help engineers practice and improve their skills in using AI to solve real-world engineering tasks, building a solid foundation for them to incorporate AI into their everyday tasks.</p>
-                <p>Feel free to fork it or submit a PR.</p>
-                <p>You can add new tasks in the YAML spec at <code>tasks.yaml</code>.</p>
-                <p><a href="https://github.com/at1as/ai-dojo" target="_blank" rel="noopener noreferrer">View on GitHub</a></p>
-            </div>
+</section>
+{% endif %}
+<section class="wrap library" id="library" aria-label="Challenge library" data-saved="{{ 'yes' if saved else 'no' }}">
+    <div class="toolbar">
+        <div class="library-title">
+            {% if saved %}<h1>Saved challenges</h1>{% else %}<h2>Challenge library</h2>{% endif %}
+            <span class="count" aria-live="polite" aria-atomic="true"><span id="shown">{{ catalog|length }}</span><span class="sr"> challenges</span></span>
+        </div>
+        <div class="search">
+            {{ icon('search', 19) }}
+            <input type="search" id="search" placeholder="Search challenges" aria-label="Search challenges" aria-keyshortcuts="/">
+            <kbd>/</kbd>
+        </div>
+        <div class="filter-wrap">
+            <button id="toggle" class="btn outline" aria-expanded="false" aria-controls="filter-panel">{{ icon('filters') }}Filters<span id="filter-count" hidden></span></button>
+            <form id="filter-panel" hidden>
+                <div class="between"><strong>Filters</strong><button type="button" class="text-btn" data-reset>Clear all</button></div>
+                {% for name, label, options in [
+                  ('type','Format', formats.values()|map(attribute='label')),
+                  ('difficulty','Difficulty',['Easy','Medium','Hard']),
+                  ('status','Progress',['Unstarted','In progress','Solved'])] %}
+                <fieldset><legend>{{ label }}</legend>
+                {% for value in options %}
+                    <label><input type="checkbox" name="{{ name }}" value="{{ value }}">{{ value }}</label>
+                {% endfor %}
+                </fieldset>
+                {% endfor %}
+                <label class="topic">Topic
+                    <select name="tag">
+                        <option value="">All topics</option>
+                        {% for tag in tags %}<option>{{ tag }}</option>{% endfor %}
+                    </select>
+                </label>
+                <button class="btn primary">Show challenges</button>
+            </form>
+        </div>
+        <div class="views" role="group" aria-label="Layout">
+            <button class="icon-btn" aria-label="Grid view" title="Grid view" aria-pressed="true" data-view="grid">{{ icon('grid') }}</button>
+            <button class="icon-btn" aria-label="List view" title="List view" aria-pressed="false" data-view="list">{{ icon('list',20) }}</button>
         </div>
     </div>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/showdown/2.1.0/showdown.min.js"></script>
-    <script src="{{ url_for('static', filename='index.js') }}"></script>
-    <script>
-        (function(){
-            const aboutBtn = document.getElementById('about-btn');
-            const aboutModal = document.getElementById('about-modal');
-            if (aboutBtn && aboutModal) {
-                const closeBtn = aboutModal.querySelector('.close-btn');
-                aboutBtn.addEventListener('click', () => aboutModal.style.display = 'flex');
-                if (closeBtn) closeBtn.addEventListener('click', () => aboutModal.style.display = 'none');
-                window.addEventListener('click', (e) => { if (e.target === aboutModal) aboutModal.style.display = 'none'; });
-            }
-        })();
-    </script>
-</body>
-</html>
+    <div id="filters-active" class="actions" hidden></div>
+    <div class="cards" id="cards">
+        {% for task in tasks %}
+        <article class="card" data-id="{{ task.id }}" data-difficulty="{{ task.difficulty }}"
+                 data-type="{{ formats[task.grading].label }}" data-tags="{{ task.tags|join(',') }}">
+            {{ badge(task.grading) }}
+            {{ bookmark(task) }}
+            <div class="card-copy">
+                <h3><a href="/task/{{ task.id }}">{{ task.title }}</a></h3>
+                <p>{{ task.summary }}</p>
+            </div>
+            <div class="card-bottom">
+                {{ meta(task) }}
+                <span class="result-mark" hidden></span>
+                {{ icon('arrow', 20) }}
+            </div>
+        </article>
+        {% endfor %}
+    </div>
+    <div id="empty" class="empty" hidden>
+        {{ icon('search', 28) }}<h2>No matching challenges</h2>
+        <p>Try a different search or clear your filters.</p>
+        <button class="btn outline" data-reset>Clear search and filters</button>
+    </div>
+    {% if saved %}
+    <div id="no-saves" class="empty" hidden>
+        {{ icon('bookmark', 32) }}<h2>Your practice list is empty</h2>
+        <p>Use the bookmark on a challenge to save it here.</p>
+        <a class="btn primary" href="/">Browse challenges {{ icon('arrow') }}</a>
+    </div>
+    {% endif %}
+</section>
+{% endblock %}

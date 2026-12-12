@@ -1,0 +1,62 @@
+{% macro icon(name, size=18) -%}
+<svg class="icon" width="{{ size }}" height="{{ size }}" aria-hidden="true"><use href="#i-{{ name }}"/></svg>
+{%- endmacro %}
+{% macro badge(kind) -%}
+<span class="format {{ kind }}"><span class="tile">{{ icon(formats[kind].icon, 22) }}</span>{{ formats[kind].label }}</span>
+{%- endmacro %}
+{% macro meta(task) -%}
+<span class="meta">
+    <span><i aria-hidden="true" class="level {{ task.difficulty|lower }}"><i></i><i></i><i></i></i>{{ task.difficulty }}</span>
+    <span>{{ icon('clock', 16) }}{{ task.minutes }} min</span>
+</span>
+{%- endmacro %}
+{% macro bookmark(task) -%}
+<button type="button" class="icon-btn bookmark" data-bookmark="{{ task.id }}" aria-pressed="false" aria-label="Save {{ task.title }}" title="Save challenge">{{ icon('bookmark', 21) }}</button>
+{%- endmacro %}
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}AI Dojo · Practice your AI skills{% endblock %}</title>
+    <meta name="description" content="Build better prompts, check AI claims and debug generated code with short, hands-on challenges.">
+    <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+    <link rel="preload" href="/static/fonts/newsreader.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="/static/fonts/dm-sans.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="/static/style.css">
+    <script type="application/json" id="catalog">{{ catalog|tojson }}</script>
+    <script type="module" src="/static/{{ page }}.js"></script>
+</head>
+<body>
+    {% include "icons.html" %}
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="top">
+        <div class="wrap bar">
+            <a class="brand" href="/"><img src="/static/favicon.svg" alt="" width="41" height="41">AI Dojo</a>
+            <nav aria-label="Main">
+                <a href="/" {% if page in ['index','task'] and not saved %}aria-current="page"{% endif %}>Practice</a>
+                <a href="/?saved=1" {% if saved %}aria-current="page"{% endif %}>{{ icon('bookmark', 17) }} Saved</a>
+                <a href="/guide" {% if page == 'guide' %}aria-current="page"{% endif %}>{{ icon('book') }} Field guide</a>
+            </nav>
+            <div class="top-tools">
+                <a class="progress-link" href="/progress" title="View my progress" {% if page == 'progress' %}aria-current="page"{% endif %}>
+                    <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
+                        <circle cx="12" cy="12" r="9.5"/>
+                        <circle id="ring" cx="12" cy="12" r="9.5" pathLength="100" stroke-dasharray="0 100"/>
+                    </svg>
+                    <span><span class="sr">My progress, </span><strong id="solved">0</strong> / {{ catalog|length }} solved</span>
+                </a>
+                <a class="github" href="https://github.com/at1as/AI-Dojo" aria-label="AI Dojo on GitHub" title="View source on GitHub">{{ icon('github', 22) }}</a>
+            </div>
+        </div>
+    </header>
+    <p id="storage-warning" class="wrap notice" role="status" hidden>Browser storage is unavailable. Changes may be lost when you leave this page.</p>
+    <main id="main">{% block body %}{% endblock %}</main>
+    <footer class="wrap">
+        <span>AI Dojo by <a href="https://www.jasonwillems.com">Jason Willems</a></span>
+        <a href="/progress">My progress</a>
+        <a href="https://github.com/at1as/AI-Dojo">GitHub {{ icon('github',16) }}</a>
+    </footer>
+    <div id="toast" role="status"></div>
+</body>
+</html>

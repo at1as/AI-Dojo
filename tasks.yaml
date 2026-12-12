@@ -1,164 +1,415 @@
-- id: openapi-validate
-  title: "OpenAPI: Spec validation"
-  description: |
-    You are provided with an OpenAPI spec written in YAML.
-    Use the LLM to **determine if it is valid**, and if not determine what changes need to be made to make it valid.
-    If any changes are made, determine the **best way to verify the spec is valid on your local system**
-  files: ["specs/broken_openapi.yaml"]
-  grading: "yaml"
-  rubric: "Check if the user verified with openapi-cli and explained their process."
-  tags: ["API", "YAML", "OpenAPI"]
-  difficulty: "Medium"
-  visible: true
+# Catalog order is also the suggested practice order. See spec.md for authoring.
+- id: select-the-better-prompt-project-summary
+  title: The executive summary
+  summary: Choose a prompt that turns a long project update into a decision for leadership.
+  difficulty: Easy
+  minutes: 2
+  tags: [Writing, Summarization]
+  grading: select-prompt
+  description: A pilot is slipping. On Friday, the VP will decide whether to move the launch. She has one minute to read your summary of the 12-page status report.
+  prompt_a: Write a polished executive brief in under 120 words. Cover progress across all workstreams, recent milestones, blockers and the team’s priorities for next week. End with an optimistic outlook.
+  prompt_b: Using only the report, give the VP a 120-word decision brief. Lead with the launch decision, compare the risks of moving vs. keeping the date, and flag missing evidence.
+  correct_answer: b
+  examples:
+    - The team completed integration and made progress on testing. Despite a supplier delay, momentum remains strong heading into next week.
+    - Decide Friday whether to delay launch. Keeping the date leaves two days for testing. A delay risks missing the partner window. The report gives no cost estimate for either option.
+  explanation: Both prompts set a length limit. B tells the model what decision the reader faces and asks for evidence on both sides. A spends scarce space on a general update and steers the conclusion.
+  takeaway: Name the decision your reader will make before specifying tone or format.
+  hint: Imagine the VP reads only the first sentence. What should she learn?
+
+- id: review-release-notes
+  title: Spot the hallucinations
+  summary: Check AI-generated release notes against the actual engineering changelog.
+  difficulty: Easy
+  minutes: 3
+  tags: [Fact-checking, Writing]
+  grading: review
+  description: A model turned an internal changelog into customer-facing release notes. Flag every claim that goes beyond the evidence.
+  source_label: Engineering changelog · v2.4
+  source: |
+    • CSV export is live for all paid workspaces.
+    • In a staging test, a 10,000-row export took 4 seconds, down from 8.
+    • Scheduled exports are behind a staff-only feature flag.
+  claims:
+    - text: Paid workspaces can now export data as CSV.
+      supported: true
+      reason: The rollout explicitly covers every paid workspace.
+    - text: All exports now finish twice as fast.
+      supported: false
+      reason: One staging measurement tells us nothing about other file sizes or production performance.
+    - text: Workspace admins can schedule a weekly CSV export.
+      supported: false
+      reason: Scheduling is staff-only. The changelog also gives no schedule options.
+    - text: A 10,000-row export took four seconds in a staging test.
+      supported: true
+      reason: This preserves the environment, file size and observed time.
+  takeaway: When a model turns test results into a promise, restore the original scope.
+  hint: Check who can use each feature and where the timings were measured.
 
 - id: sql-autograded
-  title: "Write a SQL query: user spending"
-  description: "Download the provided CSV files (`users.csv`, `orders.csv`). Write a SQL query to find the total spend for each user. The query will be executed against an in-memory SQLite database."
-  files: ["data/users.csv", "data/orders.csv"]
-  grading: "sql"
-  expected_output:
-    - name: "Alice"
-      total_spend: 150
-    - name: "Bob"
-      total_spend: 75
-  tags: ["SQL"]
-  difficulty: "Medium"
-  visible: true
-
-- id: select-the-better-prompt-project-summary
-  title: "Select the Better Prompt: Executive Project Summary"
-  description: "Both prompts are realistic ways someone might ask an LLM to summarize a project. Pick the one that will yield a more actionable, high-quality summary."
-  grading: "select-prompt"
-  prompt_a: "Summarize the attached project report for leadership."
-  prompt_b: "Summarize the attached 12-page project report into a one-page executive summary. Highlight key risks, decisions required in the next 30 days, and any dependencies or blockers that could impact the timeline. Use bullet points for clarity."
-  correct_answer: "b"
-  explanation: "Prompt B is better because it gives a realistic, actionable constraint (one-page summary), specifies what leadership needs (risks, decisions, dependencies), and provides formatting guidance (bullet points). Prompt A is plausible but leaves the LLM too open-ended, likely resulting in either a long summary or one missing key decision points."
-  tags: ["Prompting", "Advanced Summarization"]
-  difficulty: "Easy"
-  visible: true
-
-- id: select-the-better-prompt-technical-document
-  title: "Select the Better Prompt: Technical Documentation"
-  description: "Choose the prompt that is likely to generate higher-quality, usable documentation for engineers."
-  grading: "select-prompt"
-  prompt_a: "Write documentation for this API."
-  prompt_b: "Generate API documentation in Markdown for the provided Python library. Include (1) installation instructions, (2) example code for each function with expected input/output, (3) edge cases to watch for, and (4) a troubleshooting section for common errors."
-  correct_answer: "b"
-  explanation: "Prompt B is more structured and specifies exactly what engineers need from documentation, making it more likely to be usable. Prompt A is too generic and may produce an incomplete or unhelpful reference."
-  tags: ["Prompting", "Technical Writing"]
-  difficulty: "Easy"
-  visible: true
-
-- id: select-the-better-prompt-legal-drafting
-  title: "Select the Better Prompt: Legal Drafting"
-  description: "Choose the more effective prompt for generating a contract clause."
-  grading: "select-prompt"
-  prompt_a: "Draft a contract clause about confidentiality."
-  prompt_b: "Draft a confidentiality clause for a software SaaS agreement that covers both parties, specifies the duration of obligations, defines confidential information, and includes remedies for breaches. Use clear, formal legal language suitable for US law."
-  correct_answer: "b"
-  explanation: "Prompt B is better because it specifies the type of agreement, legal jurisdiction, key clause elements, and tone. Prompt A is plausible but would likely produce a generic clause missing critical legal protections."
-  tags: ["Prompting", "Legal Writing"]
-  difficulty: "Easy"
-  visible: true
-
-- id: select-the-better-prompt-multi-step-analysis
-  title: "Select the Better Prompt: Multi-Step Reasoning"
-  description: "Both prompts are ways someone might ask an LLM to do multi-step analysis. Pick the one that will produce a more thorough, verifiable response."
-  grading: "select-prompt"
-  prompt_a: "Analyze this sales dataset for trends."
-  prompt_b: "Analyze this sales dataset of 24 months of regional data. For each region, identify trends in revenue and units sold, detect anomalies, and provide a hypothesis for causes. Include charts where relevant and summarize key actionable insights for management."
-  correct_answer: "b"
-  explanation: "Prompt B is better because it specifies time frame, granularity, types of analysis (trends, anomalies), and output requirements (charts, actionable insights). Prompt A is realistic but too vague for complex, multi-step analysis."
-  tags: ["Prompting", "Data Analysis"]
-  difficulty: "Easy"
-  visible: true
+  title: Customer spending
+  summary: Fix an AI-written SQL query that drops customers with no orders.
+  difficulty: Medium
+  minutes: 5
+  tags: [SQL, Joins, Data analysis]
+  grading: sql
+  description: A model wrote a spending report for the finance team. Repair the query so it returns one row per user, including those with zero spend. Different users can share a name.
+  files: [data/users.csv, data/orders.csv]
+  columns: [name, total_spend]
+  starter: |
+    SELECT u.name, SUM(o.total) AS total_spend
+    FROM users u
+    JOIN orders o ON u.id = o.user_id
+    GROUP BY u.name;
+  solution: |
+    SELECT u.name, COALESCE(SUM(o.total), 0) AS total_spend
+    FROM users u LEFT JOIN orders o ON u.id = o.user_id
+    GROUP BY u.id, u.name
+  extra_rows:
+    users: [[4, Alice]]
+    orders: [[104, 4, 25], [105, 2, 10]]
+  edge: Two users share a name in the second dataset. Group by a unique customer identifier.
+  hint: Start with users and keep unmatched rows with a LEFT JOIN. What does SUM return for a missing order? Try COALESCE.
+  takeaway: Check a generated join with a missing match and two people who share a name.
 
 - id: select-the-better-prompt-code-review
-  title: "Select the Better Prompt: Code Review"
-  description: "Both prompts are realistic ways an engineer might ask an LLM to review code. Choose the one that is more likely to produce a detailed and actionable code review."
-  grading: "select-prompt"
-  prompt_a: "Review this Python code."
-  prompt_b: "Review this Python function for performance, readability, and edge-case errors. Suggest improvements, explain why each suggestion is needed, and provide an example of a refactored version if applicable."
-  correct_answer: "b"
-  explanation: "Prompt B provides clear criteria for review (performance, readability, edge cases), requests explanations for suggestions, and asks for refactored examples. Prompt A is plausible but leaves too much unspecified, likely producing shallow or incomplete feedback."
-  tags: ["Prompting", "Code Review"]
-  difficulty: "Easy"
-  visible: true
+  title: A focused code review
+  summary: Steer a reviewer toward a subtle regression in a Python function.
+  difficulty: Easy
+  minutes: 2
+  tags: [Python, Code review]
+  grading: select-prompt
+  description: A small refactor changed how an importer handles empty strings. You want to know whether the change breaks existing callers before approving the pull request.
+  prompt_a: Compare the old and new functions below for empty strings and missing values. Show one input where behavior changes, trace it through the supplied callers, and propose a regression test.
+  prompt_b: Review the updated Python importer for correctness, performance and style. Explain each issue with a short example, rate its severity and provide a cleaner version with type hints.
+  correct_answer: a
+  examples:
+    - 'For an empty nickname, the old function returns an empty string and the new one returns null. The CSV writer calls .strip() on that value. Test a row with an empty nickname.'
+    - 'The new function is concise. Add an optional return type and rename the input parameter for clarity. Severity is low.'
+  explanation: A asks for evidence of changed behavior at a call site. B could produce a good review of the new function in isolation while missing a broken promise to callers.
+  takeaway: For a regression, give the model both versions and ask for a counterexample.
+  hint: Which prompt would still work if the new function looked perfectly reasonable on its own?
 
-- id: select-the-better-prompt-spring-endpoint
-  title: "Select the Better Prompt: Spring Endpoint Fail-Fast Feature"
-  description: "You have a Java Spring codebase with a `/users` endpoint that should be disabled in certain environments. Choose the prompt that is likely to generate a detailed, actionable plan and implementation guidance."
-  grading: "select-prompt"
-  prompt_a: "Add a flag to the `/users` endpoint to disable it in certain environments and reject requests."
-  prompt_b: "Analyze the `/users` endpoint in my Java Spring codebase. Propose a configurable fail-fast mechanism that rejects requests when the endpoint is disabled in certain environments. Suggest the correct HTTP status code (e.g., 501, 500, 401, 400, 403, 404) and explain your reasoning. Describe the code changes needed, whether this is the recommended Spring approach or if a higher-level Spring feature exists, and provide a step-by-step plan before any code is written."
-  correct_answer: "b"
-  explanation: "Prompt B is better because it guides the LLM to: (1) analyze the code, (2) reason about the correct HTTP status code with justification, (3) propose a configurable solution, (4) evaluate Spring best practices, and (5) provide a stepwise implementation plan. Prompt A is realistic but too vague, likely resulting in a simple flag suggestion without reasoning, best practices, or detailed steps."
-  tags: ["Prompting", "Java", "Spring", "Advanced"]
-  difficulty: "Easy"
-  visible: true
+- id: review-meeting
+  title: Who promised what?
+  summary: Catch invented owners and deadlines in an AI meeting recap.
+  difficulty: Easy
+  minutes: 3
+  tags: [Fact-checking, Summarization]
+  grading: review
+  description: Your team wants to turn this transcript into tasks. Flag the recap items that turn a suggestion or a condition into a firm commitment.
+  source_label: Project sync · transcript
+  source: |
+    Noor — I’ll send the revised mockups by Thursday.
+    Ari — If legal signs off, I can share them with customers next week.
+    Cam — Could Ari also run the interviews? Let’s decide on Monday.
+    Noor — I’ll put the decision on Monday’s agenda.
+  claims:
+    - text: Ari will run the customer interviews on Monday.
+      supported: false
+      reason: Monday is the decision date. The interview owner and schedule are open.
+    - text: Noor will send updated mockups by Thursday.
+      supported: true
+      reason: Noor explicitly accepted both the work and the deadline.
+    - text: Noor will add interview ownership to Monday’s agenda.
+      supported: true
+      reason: This is the decision Noor agreed to add.
+    - text: Customers will receive mockups next week.
+      supported: false
+      reason: Sharing depends on a legal sign-off that has yet to happen.
+  takeaway: Ask for a quote beside each owner and deadline. Keep proposals in a separate list.
+  hint: Separate the meeting date, the decision date and the delivery date.
 
-- id: select-the-better-prompt-bootstrap-repo
-  title: "Select the Better Prompt: Bootstrapping a New Repository"
-  description: "You want to bootstrap a new code repository with an LLM's help. Choose the prompt that will result in a repo setup that actually fits your needs and context."
-  grading: "select-prompt"
-  prompt_a: "Bootstrap a new repo for me with a Flask backend."
-  prompt_b: "Bootstrap a new repo for me with a Flask backend. I'm an experienced Python developer, but this repo will be used by multiple teammates with varying skill levels. Priorities: (1) simple and easy to contribute to, (2) fast to get running locally with minimal setup, and (3) appropriate for an internal tool, so security should be solid but not over-engineered. Please suggest a project structure, key dependencies, initial endpoints, and whether we should optimize for rapid prototyping (to explore ideas) or build more strictly toward the exact requirements provided."
-  correct_answer: "b"
-  explanation: "Prompt B is better because it provides critical context about the developer's background, team composition, priorities (simplicity, speed, contribution model), and environment (internal tool vs. external). It also invites the LLM to consider tradeoffs (prototype vs. production-ready) and propose a structured plan. Prompt A is plausible, but without context it will likely generate a default repo scaffold that may not match the team's actual needs."
-  tags: ["Prompting", "Software Engineering", "Repo Setup"]
-  difficulty: "Easy"
-  visible: true
+- id: openapi-validate
+  title: Repair an API contract
+  summary: Turn a plausible YAML draft into a precise contract for a users endpoint.
+  difficulty: Medium
+  minutes: 7
+  tags: [OpenAPI, YAML, API]
+  grading: yaml
+  description: An assistant drafted an OpenAPI 3.0.3 contract. Fix the inline schemas for /users. GET must return an array of strings as JSON. POST must require a JSON string and document a 201 response. Keep the title, version and response descriptions.
+  files: [specs/broken_openapi.yaml]
+  hint: Compare GET’s content block with POST’s requestBody. The array needs an items schema. Response status keys are strings.
+  takeaway: Parsing YAML only checks syntax. Verify media types, required fields and data shapes against the client’s needs.
+
+- id: select-the-better-prompt-technical-document
+  title: A quickstart that works
+  summary: Get a runnable first example without inventing library features.
+  difficulty: Easy
+  minutes: 2
+  tags: [Technical writing, API]
+  grading: select-prompt
+  description: A new teammate needs to run their first request with your internal Python client. You have the README and passing tests, but no access to the maintainers today.
+  prompt_a: Build a five-minute quickstart from the README and one passing test below. Cite the source of each setup step, reuse the tested call, and mark any missing prerequisites as unknown.
+  prompt_b: Write a five-minute quickstart with installation, authentication, a realistic example request and a troubleshooting table. Use common Python client conventions to fill in missing setup steps.
+  correct_answer: a
+  examples:
+    - The README says to install the package locally. The test calls client.list_projects(). It uses a fixture for credentials, so the real setup step is unknown.
+    - Install the client, set CLIENT_API_KEY in your environment and call client.get_projects(). If you see a 401, regenerate your key.
+  explanation: B invites the model to guess details such as an environment variable name. A anchors the example to a working call and makes missing setup information visible.
+  takeaway: A passing test is a useful source of examples. Run the generated quickstart in a clean environment.
+  hint: Think about what happens when the README leaves out authentication.
+
+- id: review-survey
+  title: Read the denominator
+  summary: Audit a survey summary for misleading percentages and overclaims.
+  difficulty: Medium
+  minutes: 4
+  tags: [Data analysis, Fact-checking]
+  grading: review
+  description: A product manager asked for a summary of a voluntary survey. Flag claims the survey cannot establish.
+  source_label: Beta survey · raw counts
+  source: |
+    Invitations sent to 500 beta users
+    Responses received from 100 distinct users
+    60 prefer the new design
+    25 prefer the old design
+    15 have no preference
+  claims:
+    - text: The response rate was 20%.
+      supported: true
+      reason: 100 of the 500 invited users responded.
+    - text: A majority of all invited users prefer the new design.
+      supported: false
+      reason: Only 60 of the 500 explicitly chose it. The 400 nonrespondents’ preferences are unknown.
+    - text: Among respondents with a preference, roughly 71% chose the new design.
+      supported: true
+      reason: With the 15 neutral responses excluded, the fraction is 60 out of 85.
+    - text: The new design received 35 more votes than the old one.
+      supported: true
+      reason: The difference in counts is 60 minus 25.
+  takeaway: Trace each percentage back to its numerator, denominator and population.
+  hint: A respondent, a respondent with a preference and an invited user belong to different groups.
+
+- id: sql-product-refunds
+  title: The refund mix-up
+  summary: Reconcile a revenue report that counts refunds as new sales.
+  difficulty: Medium
+  minutes: 6
+  tags: [SQL, Data analysis]
+  grading: sql
+  description: The ledger records sale and refund amounts as positive numbers. Repair the AI draft to report net revenue per product. Subtract refunds, ignore pending events entirely and keep products with only refunds.
+  files: [data/ledger.csv]
+  columns: [product, net_revenue]
+  starter: |
+    SELECT product, SUM(amount) AS net_revenue
+    FROM ledger
+    WHERE event != 'pending'
+    GROUP BY product;
+  solution: |
+    SELECT product, SUM(CASE WHEN event = 'sale' THEN amount ELSE -amount END) AS net_revenue
+    FROM ledger WHERE event IN ('sale', 'refund') GROUP BY product
+  extra_rows:
+    ledger: [[Folio, sale, 24], [Pen, refund, 3], [Pen, sale, 3], [Paper, pending, 10]]
+  edge: Check that equal sales and refunds give zero and that pending-only products stay out of the report.
+  hint: Use a CASE expression inside SUM to change the sign of each refund before aggregating.
+  takeaway: Ask how each event changes a metric before accepting an AI-generated formula.
 
 - id: select-the-better-prompt-frontend-alignment
-  title: "Select the Better Prompt: Frontend Layout Fix"
-  description: "You have three text boxes that are currently stacked vertically, but you want them to be aligned horizontally. Choose the prompt that is more likely to produce a correct, maintainable solution."
-  grading: "select-prompt"
-  prompt_a: "Change the three text boxes on the page so they are aligned horizontally instead of vertically."
-  prompt_b: "We currently have three text boxes that are vertically aligned, but I want them to be horizontally aligned instead. Please evaluate the page's structure and suggest the best approach. I've heard flexbox is common, but let me know if grid or another method would be better based on the current markup. Explain why you're choosing that approach, then provide the exact code changes needed to make the fix in a clean, maintainable way."
-  correct_answer: "b"
-  explanation: "Prompt B is better because it doesn't just request a change — it asks the LLM to evaluate options (flexbox, grid, or other), justify the choice, and provide specific, maintainable code changes. It also shares that the requester has limited frontend experience, which helps the LLM tailor its explanation. Prompt A is plausible but risks getting a one-size-fits-all code snippet without considering the page's existing structure or best practices."
-  tags: ["Prompting", "Frontend", "CSS", "UI"]
-  difficulty: "Easy"
-  visible: true
+  title: A responsive layout fix
+  summary: Keep a desktop alignment change from breaking a narrow screen.
+  difficulty: Easy
+  minutes: 2
+  tags: [CSS, Frontend]
+  grading: select-prompt
+  description: Three labeled fields stack on every screen. They should share a row on desktop and stay stacked on phones. The form is translated into several languages.
+  prompt_a: Use CSS Grid to make the three fields equal width in one row. Include a mobile breakpoint, align labels on a common baseline and truncate long labels to keep row heights even.
+  prompt_b: Given this markup, propose the smallest CSS change that puts fields in a row when space allows. Show how to verify stacking at 320px and full labels with the longest translation.
+  correct_answer: b
+  examples:
+    - Use three equal columns above 640px. Set the label to a single line and hide overflow with an ellipsis.
+    - Allow the existing flex container to wrap. At 320px, check that each field has its own row. At 800px, check that the longest label wraps above its input without clipping.
+  explanation: B defines the observable behavior and a way to check it. A gives detailed layout instructions but could hide part of a translated field label.
+  takeaway: Provide the awkward examples that reveal a broken layout.
+  hint: Think about what a person sees when the translated label doubles in length.
 
-# Advanced SQL task: fix a broken query to produce monthly order counts per customer
+- id: review-benchmark
+  title: Benchmark sleight of hand
+  summary: Find the trade-offs a model glosses over in a performance comparison.
+  difficulty: Medium
+  minutes: 4
+  tags: [Performance, Data analysis, Fact-checking]
+  grading: review
+  description: An assistant recommends rolling out version B. Flag the statements that the measurements do not justify.
+  source_label: Load test · same request mix
+  source: |
+    A · median 100 ms · p95 240 ms · error rate 0.1%
+    B · median 80 ms · p95 320 ms · error rate 0.4%
+    One run per build, 10,000 requests per run.
+  claims:
+    - text: The median response time dropped by 25%.
+      supported: false
+      reason: The 20 ms reduction is 20% of the original 100 ms. Using B as the denominator gives 25%.
+    - text: The slow end of the distribution improved along with the median.
+      supported: false
+      reason: The 95th percentile rose from 240 to 320 ms.
+    - text: The observed error rate quadrupled.
+      supported: true
+      reason: The ratio of 0.4% to 0.1% is four.
+    - text: B will reliably deliver a lower median in production.
+      supported: false
+      reason: One test per build does not establish repeatability or production behavior.
+  takeaway: Check tail latency and failure rates alongside the headline metric.
+  hint: Choose a baseline for each comparison and distinguish a single run from a prediction.
+
+- id: select-the-better-prompt-multi-step-analysis
+  title: Why did sales dip?
+  summary: Separate a useful hypothesis from an unsupported causal story.
+  difficulty: Medium
+  minutes: 3
+  tags: [Data analysis, Reasoning]
+  grading: select-prompt
+  description: A price change coincided with lower sales. You have two years of monthly revenue and units by region, but no campaign, competitor or customer data.
+  prompt_a: Quantify the dip in units and revenue by region against the same months last year. Separate observations from competing explanations and list evidence that could distinguish them.
+  prompt_b: Estimate the impact of the price change on each region. Use the same months last year as the control, calculate lost revenue and rank regions for a pricing rollback.
+  correct_answer: a
+  examples:
+    - West sold 12% fewer units year over year while revenue fell 3%. Price sensitivity and reduced advertising could both fit. Compare regions with similar ad spend and different price changes.
+    - The new price caused a 3% revenue loss in the West. Roll back that region first to recover the lost sales.
+  explanation: A uses last year as a descriptive comparison and asks how to investigate further. B assumes that any change from last year is caused by price, although other factors could have changed.
+  takeaway: Ask what evidence could disprove the most attractive explanation.
+  hint: Could a change in marketing explain the same numbers?
+
+- id: select-the-better-prompt-bootstrap-repo
+  title: Start small with Flask
+  summary: Set boundaries for an AI-generated repository your team can maintain.
+  difficulty: Medium
+  minutes: 3
+  tags: [Python, Planning]
+  grading: select-prompt
+  description: A mixed-experience team has a day to demo a read-only tool backed by a local CSV. They want a tiny Flask project that a newcomer can run.
+  prompt_a: Design a production-ready Flask starter with an ORM, a background worker for imports, Docker Compose, tests and onboarding docs. Give us a one-command demo seeded from the CSV.
+  prompt_b: Plan a Flask demo with one read-only route over this CSV, one test and local setup instructions. Explain what can wait until after the demo. Stop for review before generating files.
+  correct_answer: b
+  examples:
+    - Start the database, web app and worker with Docker Compose. Run migrations, then queue a CSV import before visiting the demo.
+    - Read the sample CSV in a single Flask route. Test the response with Flask’s test client. Defer the database until the team needs writes. Does that cover the demo?
+  explanation: Both address setup. B ties the scope to one day of work and creates a review point. A commits the team to running several services without a requirement for them.
+  takeaway: State a time budget, a minimum deliverable and where to stop for review.
+  hint: Which pieces would someone have to maintain tomorrow?
+
+- id: review-incident
+  title: Reconstruct the outage
+  summary: Check an incident timeline for invented causes and duration errors.
+  difficulty: Hard
+  minutes: 5
+  tags: [Fact-checking, Reliability]
+  grading: review
+  description: An AI drafted the incident summary below from a sparse log. Flag each claim that cannot be established from these entries.
+  source_label: Incident log · UTC
+  source: |
+    23:50  Release completed
+    23:57  First checkout error alert
+    00:02  Rollback started
+    00:08  Rollback finished
+    00:11  First successful synthetic check after alert
+    00:16  Error rate back to baseline
+  claims:
+    - text: The first alert arrived seven minutes after release.
+      supported: true
+      reason: The two timestamps are seven minutes apart.
+    - text: Checkout was unavailable to every customer for exactly 14 minutes.
+      supported: false
+      reason: Fourteen minutes separates the alert and the first passing check. Neither establishes the full customer impact window.
+    - text: It took eight minutes after rollback finished for the error rate to return to baseline.
+      supported: true
+      reason: The rollback ended at 00:08 and baseline returned at 00:16.
+    - text: The rollback confirmed the release was the root cause.
+      supported: false
+      reason: The timeline supports a hypothesis. It does not isolate the failing change or control for other events.
+  takeaway: Distinguish detection, customer impact and recovery. A timeline alone rarely proves causation.
+  hint: Identify what each timestamp measures before calculating durations.
+
 - id: sql-advanced-monthly-orders
-  title: "SQL: Monthly order counts by customer"
-  description: |
-    You are given two CSVs: `customers_adv.csv` and `orders_adv.csv`.
-    Write a SQL query that returns one row per customer per month with the number of orders in that month.
-
-    Return columns exactly as:
-    - `name` (customer name)
-    - `month` (YYYY-MM)
-    - `order_count`
-
-    Here's a broken query that doesn't pass the tests—fix it:
-
-    ```sql
+  title: The missing months
+  summary: Debug a monthly order count that silently merges rows across dates.
+  difficulty: Hard
+  minutes: 8
+  tags: [SQL, Joins, Dates]
+  grading: sql
+  description: Fix the assistant’s query to return one row per customer per active month (YYYY-MM). Count orders, exclude months without orders and keep customers with identical names separate.
+  files: [data/customers_adv.csv, data/orders_adv.csv]
+  columns: [name, month, order_count]
+  starter: |
     SELECT c.name,
            strftime('%Y-%m', o.order_date) AS month,
            COUNT(*) AS order_count
     FROM customers_adv c
     LEFT JOIN orders_adv o ON o.customer_id = c.id
-    GROUP BY c.name; -- BUG: missing month in GROUP BY, produces one row per customer
-    ```
+    GROUP BY c.name;
+  solution: |
+    SELECT c.name, strftime('%Y-%m', o.order_date) AS month, COUNT(*) AS order_count
+    FROM customers_adv c JOIN orders_adv o ON o.customer_id = c.id
+    GROUP BY c.id, month
+  extra_rows:
+    customers_adv: [[4, Alice]]
+    orders_adv: [[5, 4, '2024-01-09'], [6, 1, '2025-01-05']]
+  edge: The second dataset includes a repeated name and dates in January of two years. Check both grouping keys.
+  hint: The group needs both a customer ID and a year-month. Which join excludes customers with no orders?
+  takeaway: Define what one output row represents before reviewing GROUP BY.
 
-    Notes:
-    - Use SQLite functions (the grader runs on SQLite).
-    - Exclude months with zero orders (i.e., only output months present in the data).
-  files: ["data/customers_adv.csv", "data/orders_adv.csv"]
-  grading: "sql"
-  expected_output:
-    - name: "Alice"
-      month: "2024-01"
-      order_count: 1
-    - name: "Alice"
-      month: "2024-02"
-      order_count: 1
-    - name: "Bob"
-      month: "2024-01"
-      order_count: 1
-  tags: ["SQL", "Joins", "Aggregation", "Dates"]
-  difficulty: "Hard"
-  visible: true
+- id: select-the-better-prompt-legal-drafting
+  title: A contract handoff
+  summary: Preserve open questions when turning negotiation notes into a draft.
+  difficulty: Medium
+  minutes: 3
+  tags: [Writing, Requirements]
+  grading: select-prompt
+  description: Two teams agree to mutual confidentiality but have not settled the duration or exceptions. Counsel wants a working draft that makes unresolved terms easy to spot.
+  prompt_a: Draft a mutual confidentiality clause for review. Use a typical duration and standard exceptions to make it complete. Add a short summary of obligations for each party.
+  prompt_b: Draft from the agreed points below. Mark unsettled terms with brackets and list the questions counsel needs to resolve. Tie each proposed obligation to a note.
+  correct_answer: b
+  examples:
+    - Each party will maintain confidentiality for three years. Exceptions include information already in the public domain.
+    - 'Each party will maintain confidentiality for [duration], subject to [exceptions]. The notes establish mutuality. Counsel still needs to confirm the duration and exceptions.'
+  explanation: B keeps open terms visible and traceable. A could turn a convenient default into language that looks agreed when the draft changes hands.
+  takeaway: Use placeholders when a missing detail requires someone else’s decision.
+  hint: Consider what a reviewer might mistake for an agreement.
+
+- id: review-extraction
+  title: A misleading extraction
+  summary: Find where a model confused missing values, dates and identifiers.
+  difficulty: Hard
+  minutes: 5
+  tags: [Data quality, Fact-checking]
+  grading: review
+  description: Extract only explicit values. Preserve identifiers exactly, use ISO dates when unambiguous and use null for missing or ambiguous fields. Flag every incorrect field.
+  source_label: Supplier record · locale unknown
+  source: |
+    Reference  000413
+    Issued     04/05/2025
+    Delivered  9 June 2025
+    Discount   —
+  claims:
+    - text: 'reference = 413'
+      supported: false
+      reason: Reference codes are strings. Removing the leading zeros loses information.
+    - text: 'issued = "2025-04-05"'
+      supported: false
+      reason: With an unknown locale this could mean April 5 or May 4. Use null.
+    - text: 'delivered = "2025-06-09"'
+      supported: true
+      reason: The written month disambiguates the delivery date.
+    - text: 'discount = 0'
+      supported: false
+      reason: A dash supplies no amount. Zero is a numerical claim.
+  takeaway: Give extraction prompts explicit rules for identifiers, ambiguity and absent data.
+  hint: Can you round-trip the reference? Which fields require guessing?
+
+- id: select-the-better-prompt-spring-endpoint
+  title: A safer feature rollout
+  summary: Plan a Spring endpoint change across environments before writing code.
+  difficulty: Hard
+  minutes: 4
+  tags: [Java, Spring, Planning]
+  grading: select-prompt
+  description: Your team needs to disable /users in some deployments. Existing clients retry certain failures. You have the Spring configuration and client retry policy, but the intended default is undecided.
+  prompt_a: Inspect the supplied configuration and retry policy. Compare disabling route registration with a runtime flag. Show client behavior for enabled, disabled and missing config. Ask about the default before coding.
+  prompt_b: Implement a runtime flag on /users and return a temporary failure when disabled. Default to enabled to preserve current behavior. Add tests for both flag values and document how to change it.
+  correct_answer: a
+  examples:
+    - Disabling registration would return a 404. A temporary failure would trigger three retries under the supplied policy. Should the route exist when configuration is absent?
+    - I added a flag that defaults to enabled. When disabled, the endpoint returns a 503. Both flag settings have passing controller tests.
+  explanation: A tests both options against client behavior and surfaces the unresolved default. B silently decides the default and could trigger a retry loop in disabled deployments.
+  takeaway: Ask for a behavior table that includes missing configuration and downstream effects.
+  hint: Think through an existing client calling a deployment with no setting.
