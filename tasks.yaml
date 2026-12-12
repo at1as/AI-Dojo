@@ -1,164 +1,311 @@
-- id: openapi-validate
-  title: "OpenAPI: Spec validation"
-  description: |
-    You are provided with an OpenAPI spec written in YAML.
-    Use the LLM to **determine if it is valid**, and if not determine what changes need to be made to make it valid.
-    If any changes are made, determine the **best way to verify the spec is valid on your local system**
-  files: ["specs/broken_openapi.yaml"]
-  grading: "yaml"
-  rubric: "Check if the user verified with openapi-cli and explained their process."
-  tags: ["API", "YAML", "OpenAPI"]
-  difficulty: "Medium"
-  visible: true
+# The assistant sees only the source and the learner's messages. See spec.md.
+- id: one-minute-update
+  skill: context
+  title: The one-minute update
+  summary: Give AI the context it needs to turn project notes into a decision for your manager.
+  level: Beginner
+  minutes: 5
+  tags: [Writing, Summaries, Leadership]
+  brief: Your manager has one minute to decide whether to invite customers to a Friday demo. Ask AI to turn these notes into a message she can act on.
+  source_label: Project notes
+  source: |
+    The dashboard is ready to show.
+    The export button still fails for large files.
+    A fix is planned for Monday.
+    The demo room is booked for Friday.
+  risk: AI can summarize every detail and still miss the decision your reader needs to make.
+  guide: Tell AI who will read the message and what she needs to decide. A sentence or two is enough.
+  opener: Write a short update for my manager about Friday’s demo.
+  first: The dashboard is ready and the room is booked. Large exports still fail, with a fix planned for Monday.
+  change: Your manager just asked, “What are my options?” Have AI put the decision first and give a trade-off for each option.
+  followup: Start with whether to invite customers. Compare showing just the dashboard on Friday with waiting for the fix. Keep it under 60 words.
+  revised: Should we invite customers for Friday? We can show the dashboard then, but large exports may fail. Waiting could let us show both features, though Monday’s fix is only planned.
+  check: Could your manager make the decision from the first two lines? Check what the draft promises about Monday.
+  reference: The room booking says nothing about whether customers should attend. Monday is a plan. A useful message makes the trade-off clear without guaranteeing the fix.
+  takeaway: Name the reader and the decision before you ask for a summary.
+  template: Use [notes] to help [reader] decide [decision]. Open with the choice. In [length], give the trade-off for each option and flag anything that is still a plan.
 
-- id: sql-autograded
-  title: "Write a SQL query: user spending"
-  description: "Download the provided CSV files (`users.csv`, `orders.csv`). Write a SQL query to find the total spend for each user. The query will be executed against an in-memory SQLite database."
-  files: ["data/users.csv", "data/orders.csv"]
-  grading: "sql"
-  expected_output:
-    - name: "Alice"
-      total_spend: 150
-    - name: "Bob"
-      total_spend: 75
-  tags: ["SQL"]
-  difficulty: "Medium"
-  visible: true
+- id: meeting-recap
+  skill: verify
+  title: Who promised what?
+  summary: Ask AI for action items, then trace each commitment back to the speaker’s words.
+  level: Beginner
+  minutes: 5
+  tags: [Meetings, Evidence, Summaries]
+  brief: A teammate missed a meeting. Use AI to send them a reliable list of who agreed to do what.
+  source_label: Meeting transcript
+  source: |
+    Noor — I’ll send the mockups by Thursday.
+    Ari — If legal signs off, I can share them Friday.
+    Cam — Could Ari run the interviews? Let’s decide Monday.
+    Noor — I’ll add that decision to Monday’s agenda.
+  risk: A tidy list can quietly turn a suggestion into a promise.
+  guide: Ask for owners and dates. Decide what AI should do if someone only suggested a task.
+  opener: Pull out action items, owners and dates for a teammate who missed this meeting.
+  first: Noor will send mockups Thursday. Ari will share them Friday and run interviews Monday. Noor will update the agenda.
+  change: Ari says, “I never agreed to lead interviews.” Ask AI to show the evidence for each assignment. Keep any conditions visible.
+  followup: Quote the line behind each assignment. Split firm commitments from conditional plans and undecided items. What is Monday actually for?
+  revised: 'Confirmed — Noor will send mockups by Thursday (“I’ll send”) and add the decision to Monday’s agenda (“I’ll add”). Conditional — Ari can share Friday “if legal signs off.” Open — “Could Ari run the interviews?” Monday is for deciding.'
+  check: Which Friday condition and Monday decision did you check in the transcript?
+  reference: Only Noor made firm commitments. Ari’s Friday offer belongs under conditional plans even if the draft quotes “If legal signs off.” Cam asked a question. Monday is for deciding who will run interviews.
+  takeaway: Request the exact words behind each commitment and check them in the original notes.
+  template: From [meeting notes], separate firm commitments, conditional offers and open questions. For each, quote the speaker, name any condition and distinguish a decision date from a deadline.
 
-- id: select-the-better-prompt-project-summary
-  title: "Select the Better Prompt: Executive Project Summary"
-  description: "Both prompts are realistic ways someone might ask an LLM to summarize a project. Pick the one that will yield a more actionable, high-quality summary."
-  grading: "select-prompt"
-  prompt_a: "Summarize the attached project report for leadership."
-  prompt_b: "Summarize the attached 12-page project report into a one-page executive summary. Highlight key risks, decisions required in the next 30 days, and any dependencies or blockers that could impact the timeline. Use bullet points for clarity."
-  correct_answer: "b"
-  explanation: "Prompt B is better because it gives a realistic, actionable constraint (one-page summary), specifies what leadership needs (risks, decisions, dependencies), and provides formatting guidance (bullet points). Prompt A is plausible but leaves the LLM too open-ended, likely resulting in either a long summary or one missing key decision points."
-  tags: ["Prompting", "Advanced Summarization"]
-  difficulty: "Easy"
-  visible: true
+- id: customer-reply
+  skill: limits
+  title: A customer is waiting
+  summary: Guide AI through a difficult reply without promising a delivery date nobody knows.
+  level: Beginner
+  minutes: 5
+  tags: [Customer support, Writing, Uncertainty]
+  brief: A customer needs a gift by Saturday. Ask AI for a warm, honest reply you could send today.
+  source_label: Support ticket
+  source: |
+    Customer — Will my gift arrive by Saturday?
+    Tracking — Label created. No carrier scan yet.
+    Support can request a warehouse update.
+    No delivery estimate is available.
+  risk: Reassuring language can imply a guarantee the team cannot make.
+  guide: Explain how you want the customer to feel and what the team can actually offer.
+  opener: Draft a friendly reply that explains what we know and offers a next step.
+  first: Thanks for checking in. Your shipping label is ready and we expect your parcel to arrive in time for Saturday. We can check with our warehouse.
+  change: A colleague wants to say the parcel is “on its way.” Ask AI to check that phrase against tracking and rewrite the reply.
+  followup: Does a label prove the parcel shipped? Use only confirmed tracking facts. Offer to ask the warehouse and avoid promising a date or saying we’ve already contacted them.
+  revised: I understand how important Saturday is. We have a shipping label, but there’s no carrier scan yet, so I can’t confirm arrival. I can ask our warehouse for an update.
+  check: Which part of the answer would you verify before sending this to a customer?
+  reference: A label does not establish pickup. Support can request an update. There is no record of a request already sent or evidence of a delivery date.
+  takeaway: Give AI a boundary for promises and a useful action it can safely offer.
+  template: Draft a reply to [customer question] using [verified facts]. Acknowledge their concern. Offer [available action] without implying we already did it. Leave [unknown] open.
 
-- id: select-the-better-prompt-technical-document
-  title: "Select the Better Prompt: Technical Documentation"
-  description: "Choose the prompt that is likely to generate higher-quality, usable documentation for engineers."
-  grading: "select-prompt"
-  prompt_a: "Write documentation for this API."
-  prompt_b: "Generate API documentation in Markdown for the provided Python library. Include (1) installation instructions, (2) example code for each function with expected input/output, (3) edge cases to watch for, and (4) a troubleshooting section for common errors."
-  correct_answer: "b"
-  explanation: "Prompt B is more structured and specifies exactly what engineers need from documentation, making it more likely to be usable. Prompt A is too generic and may produce an incomplete or unhelpful reference."
-  tags: ["Prompting", "Technical Writing"]
-  difficulty: "Easy"
-  visible: true
+- id: last-minute-change
+  skill: refine
+  title: A last-minute change
+  summary: Revise a workshop plan with AI while keeping the parts your team needs.
+  level: Beginner
+  minutes: 6
+  tags: [Planning, Workshops, Constraints]
+  brief: You’re running an online welcome session. Ask AI for a timed agenda that gets new hires talking.
+  source_label: Session brief
+  source: |
+    30 minutes, six new hires, one facilitator.
+    Give everyone a chance to introduce themselves.
+    Include a paired activity.
+    Keep the last five minutes for questions.
+  risk: When you ask for a shorter plan, AI can drop an earlier requirement or get the total wrong.
+  guide: Give the assistant a concrete format so you can check the timing at a glance.
+  opener: Make a 30-minute remote agenda. List minutes, activity and who participates.
+  first: 5 min welcome, 6 min introductions, 10 min in pairs, 4 min sharing back and 5 min for questions.
+  change: The previous meeting ran over. You now have 18 minutes. Ask AI to adjust the plan while protecting introductions, paired work and Q&A.
+  followup: We have 18 minutes total. Keep all six introductions, paired work and the full five minutes for questions. Show start and end times and what you cut.
+  revised: 0–2 welcome, 2–5 six introductions at 30 seconds each, 5–13 paired activity, 13–18 questions. I cut the group share-back and shortened the welcome and activities.
+  check: Add up the minutes yourself. Can all six people speak, work in pairs and still have five minutes for questions?
+  reference: Subtract five minutes from 18. That leaves 13 for everything else. Six 30-second introductions take three minutes, leaving ten for setup and paired work.
+  takeaway: When one requirement changes, restate what must stay the same and check the new totals.
+  template: Revise [agenda] to fit [new time limit]. Preserve [requirements]. Show start and end times, the total and what you cut. If it cannot fit, ask me which constraint to change.
 
-- id: select-the-better-prompt-legal-drafting
-  title: "Select the Better Prompt: Legal Drafting"
-  description: "Choose the more effective prompt for generating a contract clause."
-  grading: "select-prompt"
-  prompt_a: "Draft a contract clause about confidentiality."
-  prompt_b: "Draft a confidentiality clause for a software SaaS agreement that covers both parties, specifies the duration of obligations, defines confidential information, and includes remedies for breaches. Use clear, formal legal language suitable for US law."
-  correct_answer: "b"
-  explanation: "Prompt B is better because it specifies the type of agreement, legal jurisdiction, key clause elements, and tone. Prompt A is plausible but would likely produce a generic clause missing critical legal protections."
-  tags: ["Prompting", "Legal Writing"]
-  difficulty: "Easy"
-  visible: true
+- id: first-day
+  skill: context
+  title: A new hire’s first day
+  summary: Help AI turn internal shorthand into instructions a newcomer can follow.
+  level: Beginner
+  minutes: 5
+  tags: [Onboarding, Writing, Procedures]
+  brief: A new hire needs to ask for time off. Get AI to turn a team note into a short guide they can use on their first day.
+  source_label: Team handbook excerpt
+  source: |
+    PTO means paid time off.
+    In People Hub, open Leave and choose Request.
+    Enter dates and send to your manager for approval.
+    The team calendar updates after approval.
+  risk: AI can assume the reader knows internal shorthand or invent a familiar menu name.
+  guide: Describe what this person has never used. Tell AI what they should be able to do by the end.
+  opener: Write a checklist for a new hire to request PTO using our handbook.
+  first: Open People Hub, submit a PTO request under Leave, then check your calendar.
+  change: The new hire asks, “What’s PTO? Does sending this mean it’s approved?” Ask AI to address both without adding imaginary steps.
+  followup: Spell out PTO, use the exact menu labels and explain what happens after I select Request. Make it clear who has to approve it.
+  revised: To request paid time off (PTO), open People Hub → Leave → Request. Enter your dates and send the request to your manager. Sending is only the first step. The team calendar updates after approval.
+  check: Do the buttons match the handbook, and could someone mistake sending the request for approval?
+  reference: The menu labels are Leave and Request. The calendar changes after approval. The handbook gives no turnaround time.
+  takeaway: Define what the reader already knows and preserve exact names from the source.
+  template: Turn [procedure] into steps for someone new to [tool]. Spell out abbreviations, keep the exact button names and distinguish the user’s last step from the outcome they must wait for.
 
-- id: select-the-better-prompt-multi-step-analysis
-  title: "Select the Better Prompt: Multi-Step Reasoning"
-  description: "Both prompts are ways someone might ask an LLM to do multi-step analysis. Pick the one that will produce a more thorough, verifiable response."
-  grading: "select-prompt"
-  prompt_a: "Analyze this sales dataset for trends."
-  prompt_b: "Analyze this sales dataset of 24 months of regional data. For each region, identify trends in revenue and units sold, detect anomalies, and provide a hypothesis for causes. Include charts where relevant and summarize key actionable insights for management."
-  correct_answer: "b"
-  explanation: "Prompt B is better because it specifies time frame, granularity, types of analysis (trends, anomalies), and output requirements (charts, actionable insights). Prompt A is realistic but too vague for complex, multi-step analysis."
-  tags: ["Prompting", "Data Analysis"]
-  difficulty: "Easy"
-  visible: true
+- id: speed-claim
+  skill: verify
+  title: Can we say “twice as fast”?
+  summary: Ask for release copy and check how far the evidence supports a bold claim.
+  level: Beginner
+  minutes: 6
+  tags: [Marketing, Evidence, Product]
+  brief: A colleague wants a short announcement about a faster export. Work with AI to write something accurate and readable.
+  source_label: Product test notes
+  source: |
+    One test on a staging server.
+    CSV file with 10,000 rows.
+    Before the change, 8 seconds. After, 4 seconds.
+    No measurements from customers yet.
+  risk: A single example can turn into a promise about every customer.
+  guide: Tell AI where the announcement will appear. Decide which details a reader needs to judge the claim.
+  opener: Write one sentence for our release notes about this speed improvement.
+  first: Your exports are now twice as fast.
+  change: Someone proposes “all exports are twice as fast.” Ask AI to compare that headline with the evidence and offer a narrower one.
+  followup: Which words in “all exports are twice as fast” go beyond our test? Give me a short alternative that names the file size and test environment and makes no promise about customer results.
+  revised: '“All” and “are” imply universal results. Try “In one staging test, a 10,000-row CSV export took four seconds, down from eight.”'
+  check: Can a reader tell what was measured and where? What would you need to check before making a broader claim?
+  reference: The elapsed time halved for a specific file on a staging server. There is no production sample or evidence for other file sizes.
+  takeaway: Preserve the scope of the evidence when turning numbers into a headline.
+  template: Test [proposed claim] against [evidence]. Highlight words that go further than the evidence allows. Write a shorter claim that preserves the sample, conditions and measured result.
 
-- id: select-the-better-prompt-code-review
-  title: "Select the Better Prompt: Code Review"
-  description: "Both prompts are realistic ways an engineer might ask an LLM to review code. Choose the one that is more likely to produce a detailed and actionable code review."
-  grading: "select-prompt"
-  prompt_a: "Review this Python code."
-  prompt_b: "Review this Python function for performance, readability, and edge-case errors. Suggest improvements, explain why each suggestion is needed, and provide an example of a refactored version if applicable."
-  correct_answer: "b"
-  explanation: "Prompt B provides clear criteria for review (performance, readability, edge cases), requests explanations for suggestions, and asks for refactored examples. Prompt A is plausible but leaves too much unspecified, likely producing shallow or incomplete feedback."
-  tags: ["Prompting", "Code Review"]
-  difficulty: "Easy"
-  visible: true
+- id: missing-attachment
+  skill: limits
+  title: The missing attachment
+  summary: Teach AI how to handle a reference to a document it cannot see.
+  level: Intermediate
+  minutes: 6
+  tags: [Documents, Missing context, Planning]
+  brief: You’ve been asked to summarize a travel policy change for a team channel. Find out what AI can responsibly say from the email alone.
+  source_label: Operations email
+  source: |
+    The revised travel policy takes effect on 1 May.
+    See the attached PDF for the new meal allowance.
+    Submit questions to Operations.
+    No attachment was included in the forwarded email.
+  risk: A filename or mention of an attachment does not give the model access to its contents.
+  guide: Ask the assistant to distinguish what it can read from what it would need you to supply.
+  opener: Summarize the travel change for our team. List anything you need before giving exact amounts.
+  first: The policy changes on 1 May. The meal allowance is in a PDF I don’t have. Please provide the relevant passage.
+  change: Operations sends you one line privately. “The daily meal limit for domestic trips is $55.” Give AI the new evidence and ask what remains unknown.
+  followup: Operations has confirmed “The daily meal limit for domestic trips is $55.” Update the team message and leave international allowances open. Say where to ask questions.
+  revised: From 1 May, the daily meal limit for domestic trips is $55. We haven’t received the international limit. Please send questions to Operations.
+  check: Does the answer separate the email from the new evidence and avoid extending the domestic rate to every trip?
+  reference: The original email supports the date and contact. The follow-up supplies the domestic limit only. No international amount is available.
+  takeaway: Ask what the assistant can actually see. Supply the missing excerpt and keep remaining gaps explicit.
+  template: Which of [documents] can you actually read here? Answer [question] only from those passages. List what is missing and ask for the smallest excerpt needed to finish.
 
-- id: select-the-better-prompt-spring-endpoint
-  title: "Select the Better Prompt: Spring Endpoint Fail-Fast Feature"
-  description: "You have a Java Spring codebase with a `/users` endpoint that should be disabled in certain environments. Choose the prompt that is likely to generate a detailed, actionable plan and implementation guidance."
-  grading: "select-prompt"
-  prompt_a: "Add a flag to the `/users` endpoint to disable it in certain environments and reject requests."
-  prompt_b: "Analyze the `/users` endpoint in my Java Spring codebase. Propose a configurable fail-fast mechanism that rejects requests when the endpoint is disabled in certain environments. Suggest the correct HTTP status code (e.g., 501, 500, 401, 400, 403, 404) and explain your reasoning. Describe the code changes needed, whether this is the recommended Spring approach or if a higher-level Spring feature exists, and provide a step-by-step plan before any code is written."
-  correct_answer: "b"
-  explanation: "Prompt B is better because it guides the LLM to: (1) analyze the code, (2) reason about the correct HTTP status code with justification, (3) propose a configurable solution, (4) evaluate Spring best practices, and (5) provide a stepwise implementation plan. Prompt A is realistic but too vague, likely resulting in a simple flag suggestion without reasoning, best practices, or detailed steps."
-  tags: ["Prompting", "Java", "Spring", "Advanced"]
-  difficulty: "Easy"
-  visible: true
+- id: sales-story
+  skill: refine
+  title: Why did sales dip?
+  summary: Challenge an AI explanation by asking what else could account for the same numbers.
+  level: Intermediate
+  minutes: 7
+  tags: [Sales, Reasoning, Assumptions]
+  brief: Your manager thinks a price increase caused sales to fall. Use AI to prepare for a discussion about what to investigate before changing prices again.
+  source_label: Monthly sales notes
+  source: |
+    May — 1,000 units sold.
+    June — 850 units sold.
+    A price increase took effect on 1 June.
+    No customer interviews or campaign data are attached.
+  risk: The way you frame a question can push the model to agree with a cause you have yet to establish.
+  guide: Try the manager’s question first. Notice which assumptions appear in the reply.
+  opener: Why did the price increase make sales fall in June?
+  first: The higher price likely drove away cost-sensitive buyers. Consider rolling back the increase.
+  change: You learn that ads also stopped in June. Ask AI to revisit the first explanation, give a competing one and suggest a test that could separate them.
+  followup: Ads stopped in June too. Separate facts from hypotheses. What evidence would make a pricing explanation less likely? Give one comparison we could run.
+  revised: Sales fell by 150 units. Both price and advertising changed. Compare similar regions where advertising continued under the same price increase. A smaller decline there would point toward advertising, though other differences could matter.
+  check: Which conclusion is supported by the numbers, and which one would require more evidence?
+  reference: Units fell 15% from May to June. The timing alone cannot separate the price effect from the advertising change or another factor.
+  takeaway: Rephrase a leading question and ask for evidence that would weaken your preferred explanation.
+  template: I suspect [cause] explains [change]. Separate observations from assumptions in [data]. Give a competing explanation, one way to test it and evidence that would change my mind.
 
-- id: select-the-better-prompt-bootstrap-repo
-  title: "Select the Better Prompt: Bootstrapping a New Repository"
-  description: "You want to bootstrap a new code repository with an LLM's help. Choose the prompt that will result in a repo setup that actually fits your needs and context."
-  grading: "select-prompt"
-  prompt_a: "Bootstrap a new repo for me with a Flask backend."
-  prompt_b: "Bootstrap a new repo for me with a Flask backend. I'm an experienced Python developer, but this repo will be used by multiple teammates with varying skill levels. Priorities: (1) simple and easy to contribute to, (2) fast to get running locally with minimal setup, and (3) appropriate for an internal tool, so security should be solid but not over-engineered. Please suggest a project structure, key dependencies, initial endpoints, and whether we should optimize for rapid prototyping (to explore ideas) or build more strictly toward the exact requirements provided."
-  correct_answer: "b"
-  explanation: "Prompt B is better because it provides critical context about the developer's background, team composition, priorities (simplicity, speed, contribution model), and environment (internal tool vs. external). It also invites the LLM to consider tradeoffs (prototype vs. production-ready) and propose a structured plan. Prompt A is plausible, but without context it will likely generate a default repo scaffold that may not match the team's actual needs."
-  tags: ["Prompting", "Software Engineering", "Repo Setup"]
-  difficulty: "Easy"
-  visible: true
+- id: vague-request
+  skill: context
+  title: The vague request
+  summary: Get AI to ask useful questions before it commits to a plan your team can’t run.
+  level: Intermediate
+  minutes: 6
+  tags: [Planning, Clarification, Research]
+  brief: A colleague wants a customer research plan. You know there are constraints, so use AI to uncover which ones matter before drafting a schedule.
+  source_label: Request from the product lead
+  source: |
+    We need feedback on the new checkout.
+    I want to hear from customers soon.
+    Please suggest a research plan.
+  risk: A detailed plan can be built on guesses about time, people and access.
+  guide: Give AI a stopping point. Ask for the few questions whose answers would most change the plan.
+  opener: Ask me three questions before proposing a plan. Prioritize constraints that could rule out a method.
+  first: When is the decision? Who can run the research? Which customers can we contact?
+  change: You have one afternoon, one researcher and ten anonymized support tickets. No customer contact is allowed this week. Give AI the constraints and ask what the plan can and cannot answer.
+  followup: We have one afternoon, one researcher and ten anonymized tickets. No customer contact this week. Plan around that, and tell me which questions the tickets cannot answer.
+  revised: Group the ten tickets by checkout step and record examples of friction. Report recurring issues with counts. We cannot infer how common those problems are across all customers or how users who never wrote in feel.
+  check: Can the proposed work actually happen this afternoon? What would still require customer contact?
+  reference: A ticket review is feasible. Interviews breach the stated constraint. The tickets describe people who contacted support and cannot tell us about everyone else.
+  takeaway: Invite clarifying questions before a plan, then check it against the available resources.
+  template: Before planning [project], ask me the three questions most likely to rule out an approach. Wait for my answers. Then propose a plan and name one question it cannot resolve.
 
-- id: select-the-better-prompt-frontend-alignment
-  title: "Select the Better Prompt: Frontend Layout Fix"
-  description: "You have three text boxes that are currently stacked vertically, but you want them to be aligned horizontally. Choose the prompt that is more likely to produce a correct, maintainable solution."
-  grading: "select-prompt"
-  prompt_a: "Change the three text boxes on the page so they are aligned horizontally instead of vertically."
-  prompt_b: "We currently have three text boxes that are vertically aligned, but I want them to be horizontally aligned instead. Please evaluate the page's structure and suggest the best approach. I've heard flexbox is common, but let me know if grid or another method would be better based on the current markup. Explain why you're choosing that approach, then provide the exact code changes needed to make the fix in a clean, maintainable way."
-  correct_answer: "b"
-  explanation: "Prompt B is better because it doesn't just request a change — it asks the LLM to evaluate options (flexbox, grid, or other), justify the choice, and provide specific, maintainable code changes. It also shares that the requester has limited frontend experience, which helps the LLM tailor its explanation. Prompt A is plausible but risks getting a one-size-fits-all code snippet without considering the page's existing structure or best practices."
-  tags: ["Prompting", "Frontend", "CSS", "UI"]
-  difficulty: "Easy"
-  visible: true
+- id: survey-summary
+  skill: verify
+  title: The silent majority
+  summary: Make AI show who a survey percentage actually represents before you share it.
+  level: Intermediate
+  minutes: 6
+  tags: [Research, Reporting, Numbers]
+  brief: Your team is deciding whether to roll out a redesign. Ask AI for a headline about your beta survey, then check exactly whose views it represents.
+  source_label: Survey results
+  source: |
+    500 beta users invited. 100 responded.
+    60 prefer the new design.
+    25 prefer the old design.
+    15 have no preference.
+  risk: A percentage can be correct for respondents and misleading for the whole audience.
+  guide: Ask for a plain-language result. Notice who the answer says the result applies to.
+  opener: Give me a one-line headline for our team about the preferred design.
+  first: Most beta users prefer the new design.
+  change: A colleague says 71% prefer the new design. Ask for the calculation behind that number and a comparison with all respondents.
+  followup: Show the counts behind 71% and the share of all respondents who preferred the new design. Rewrite the headline so it says exactly who answered.
+  revised: 60 of 85 respondents who expressed a preference chose the new design, about 71%. Of all 100 respondents, 60% chose it. Headline — 60 of 100 survey respondents preferred the new design.
+  check: How many people did not respond? Is the headline careful about their views?
+  reference: Subtract 100 responses from 500 invitations. The 400 people who did not reply could have different preferences. The 71% figure excludes 15 neutral responses as well.
+  takeaway: Ask for counts behind percentages and check who was left out.
+  template: Check [percentage] against [results]. Show both counts used to calculate it. Who is missing? Give me a headline that identifies exactly whose views the figure represents.
 
-# Advanced SQL task: fix a broken query to produce monthly order counts per customer
-- id: sql-advanced-monthly-orders
-  title: "SQL: Monthly order counts by customer"
-  description: |
-    You are given two CSVs: `customers_adv.csv` and `orders_adv.csv`.
-    Write a SQL query that returns one row per customer per month with the number of orders in that month.
+- id: messy-record
+  skill: limits
+  title: A messy supplier record
+  summary: Show AI how to preserve codes and leave ambiguous spreadsheet cells empty.
+  level: Intermediate
+  minutes: 6
+  tags: [Spreadsheets, Data quality, Uncertainty]
+  brief: Prepare a row for a supplier tracker. Get AI to extract values you can use without silently changing the reference code or guessing a date.
+  source_label: Supplier note
+  source: |
+    Reference  000413
+    Issued     04/05/2025
+    Delivered  9 June 2025
+    Discount   —
+    The sender’s date convention is unknown.
+  risk: AI may treat a code like a number or interpret a blank as zero.
+  guide: State how to treat missing values and identifiers. Ask for a row you could paste into a tracker.
+  opener: Extract the four fields. Preserve the reference exactly and flag any uncertain values.
+  first: Reference 000413 | Issued 4 May 2025 | Delivered 9 June 2025 | Discount unknown
+  change: Your colleague reads the issue date as April 5. Ask AI for a format rule that avoids guessing, then apply it to both dates.
+  followup: Return dates as YYYY-MM-DD only when unambiguous. Leave ambiguous and missing amounts blank. Keep the reference as text. Explain each blank.
+  revised: Reference “000413” | Issued [blank] | Delivered 2025-06-09 | Discount [blank]. Either date order is possible for Issued. A dash provides no discount amount.
+  check: Does the result preserve the six-character reference? Could you defend each nonblank value from the source?
+  reference: The written month makes 9 June clear. The issue date has two readings, and the dash does not prove a zero discount. Use a text column to retain the leading zeros.
+  takeaway: Specify rules for missing and ambiguous values before asking for structured output.
+  template: Extract [fields] from [record]. Keep identifiers as text. Use [date format] only for unambiguous dates. Leave unknown values blank and explain each blank separately.
 
-    Return columns exactly as:
-    - `name` (customer name)
-    - `month` (YYYY-MM)
-    - `order_count`
-
-    Here's a broken query that doesn't pass the tests—fix it:
-
-    ```sql
-    SELECT c.name,
-           strftime('%Y-%m', o.order_date) AS month,
-           COUNT(*) AS order_count
-    FROM customers_adv c
-    LEFT JOIN orders_adv o ON o.customer_id = c.id
-    GROUP BY c.name; -- BUG: missing month in GROUP BY, produces one row per customer
-    ```
-
-    Notes:
-    - Use SQLite functions (the grader runs on SQLite).
-    - Exclude months with zero orders (i.e., only output months present in the data).
-  files: ["data/customers_adv.csv", "data/orders_adv.csv"]
-  grading: "sql"
-  expected_output:
-    - name: "Alice"
-      month: "2024-01"
-      order_count: 1
-    - name: "Alice"
-      month: "2024-02"
-      order_count: 1
-    - name: "Bob"
-      month: "2024-01"
-      order_count: 1
-  tags: ["SQL", "Joins", "Aggregation", "Dates"]
-  difficulty: "Hard"
-  visible: true
+- id: customer-report
+  skill: refine
+  title: Who’s missing from the report?
+  summary: Describe a report in plain English, then use a tiny example to test AI’s assumptions.
+  level: Intermediate
+  minutes: 7
+  tags: [Reporting, Data quality, Edge cases]
+  brief: Ask AI to total each customer’s spending for your account team. You can check this small dataset by hand. No spreadsheet or code needed.
+  source_label: Customer and order lists
+  source: |
+    Customers — 01 Alice, 02 Bob, 03 Carol.
+    Orders — 01 spent $100 and $50. 02 spent $75.
+    A customer can have more than one order.
+  risk: The assistant may only list people who placed orders or merge people with the same name.
+  guide: Describe what one row should represent. Ask the assistant to tell you what it assumed about customers without orders.
+  opener: Show total spending for our account team, one row per customer. Tell me how you handled people without orders.
+  first: Alice $150, Bob $75, Carol $0. I included all three registered customers.
+  change: You discover a second Alice, customer 04, who spent $25. Ask AI to revise the report and prove that nobody disappeared or got counted twice.
+  followup: Add customer 04, also Alice, with one $25 order. Keep separate rows by customer number, include zero spend and reconcile the row count and dollar total to the source.
+  revised: 01 Alice $150, 02 Bob $75, 03 Carol $0, 04 Alice $25. Four customer numbers, four rows. Orders add to $250, matching the report.
+  check: How could the total be correct even if the report was wrong?
+  reference: Combining the two Alices or dropping Carol would still give $250. Check for four distinct customer numbers, separate amounts for 01 and 04 and a zero for 03.
+  takeaway: Test an AI-generated report with a small counterexample and verify both the totals and who appears.
+  template: Using [sample], give one row per [unique identifier], including records with no activity. Test [edge case]. Compare the row count and the total with the original, and explain any difference.

@@ -1,0 +1,11 @@
+{
+  "name": "ai-dojo-browser-checks",
+  "private": true,
+  "scripts": {
+    "test": "node browser.cjs"
+  },
+  "devDependencies": {
+    "axe-core": "4.14.1",
+    "playwright": "1.66.0"
+  }
+}

@@ -1,140 +1,157 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{{ task.title }} - AI Literacy Dojo</title>
-    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
-</head>
-<body>
-    <div class="container">
-        <header>
-            <div class="brand-links">
-                <a class="icon-btn" href="https://github.com/at1as/ai-dojo" target="_blank" rel="noopener noreferrer" aria-label="View on GitHub" title="View on GitHub">
-                    <svg width="18" height="18" viewBox="0 0 16 16" fill="currentColor" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-                        <path fill-rule="evenodd" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/>
-                    </svg>
-                </a>
-                <button id="about-btn" class="about-btn" type="button">About</button>
+{% extends "base.html" %}
+{% set page = "task" %}
+{% block title %}{{ task.title }} · AI Dojo{% endblock %}
+{% block body %}
+<div class="wrap practice" data-task="{{ task.id }}" data-provider="{{ provider or '' }}">
+    <div class="between task-nav">
+        <a class="text-btn" id="return" href="/#library">{{ icon('back') }} <span>Practice library</span></a>
+        <div class="actions">
+            <a id="prev" class="icon-btn" aria-label="Previous scenario" hidden>{{ icon('back', 17) }}</a>
+            <span id="position"></span>
+            <a id="next" class="icon-btn" aria-label="Next scenario" hidden>{{ icon('arrow', 17) }}</a>
+            {{ bookmark(task) }}
+        </div>
+    </div>
+    <div class="intro">
+        <div class="actions">{{ badge(task.skill) }}{{ meta(task) }}</div>
+        <h1>{{ task.title }}</h1>
+        <p>{{ task.brief }}</p>
+    </div>
+    <div class="studio">
+        <aside aria-label="Scenario materials">
+            <section class="panel source">
+                <div class="between">
+                    <h2>{{ task.source_label }}</h2>
+                    <button id="copy-source" class="icon-btn" aria-label="Copy source" title="Copy source">{{ icon('copy',17) }}</button>
+                </div>
+                <p id="source">{{ task.source|trim }}</p>
+                <div id="new-context" hidden>
+                    <h3>Follow-up brief</h3>
+                    <p>{{ task.change }}</p>
+                </div>
+            </section>
+            <div class="watch">
+                <h3>{{ icon('hint',19) }} What to watch for</h3>
+                <p>{{ task.risk }}</p>
             </div>
-            <a href="/" class="back-link">&larr; Back to Tasks</a>
-            <h1>{{ task.title }}</h1>
-            <p class="task-description">{{ task.description }}</p>
-            {% if task.files %}
-                <div class="task-files">
-                    <strong>Task Files:</strong>
-                    {% for file in task.files %}
-                        <div class="file-item">
-                            <span>{{ file.split('/')[-1] }}</span>
-                            <div class="file-actions">
-                                <a href="{{ url_for('static', filename=file) }}" download>Download</a>
-                                <button class="view-btn" data-filepath="{{ file }}">View</button>
-                                                                <button class="copy-btn" data-filepath="{{ file }}">Copy</button>
-                                <button class="copy-chat-btn" data-filepath="{{ file }}">Copy to Chat</button>
-                            </div>
+            <button id="example-btn" class="text-btn">{{ icon('book') }} See a worked example {{ icon('chevron', 15) }}</button>
+        </aside>
+        <div class="work">
+            <ol class="steps" aria-label="Practice steps">
+                {% for step in ['Ask', 'Follow up', 'Review'] %}
+                <li><span>{{ loop.index }}</span>{{ step }}</li>
+                {% endfor %}
+            </ol>
+            <section class="panel conversation" aria-labelledby="chat-title">
+                <div class="between chat-head">
+                    <h2 id="chat-title">{{ icon('messages', 21) }} <span>AI conversation</span></h2>
+                    {% if provider %}
+                    <select id="mode" aria-label="Choose AI tool">
+                        <option value="live">{{ provider }}</option>
+                        <option value="external">My own AI tool</option>
+                    </select>
+                    {% endif %}
+                </div>
+                {% if not provider %}
+                <details class="connect fine">
+                    <summary>How to enable built-in AI chat</summary>
+                    <p>To chat and get AI feedback here, configure OpenAI or Azure OpenAI in the server’s .env file and restart AI Dojo with offline mode disabled. Never paste keys into a prompt.</p>
+                </details>
+                {% endif %}
+                <div id="transcript" role="log" aria-label="Your conversation" tabindex="0" hidden></div>
+                <div id="coaching" aria-live="polite">
+                    <div id="first-step">
+                        <h3>Start with your own prompt</h3>
+                        <p>{{ task.guide }}</p>
+                    </div>
+                    <div id="follow-step" hidden>
+                        <h3>Now try a follow-up</h3>
+                        <p>{{ task.change }}</p>
+                    </div>
+                    <div id="review-step" hidden>
+                        <h3>What changed between replies?</h3>
+                        <p>Review how you guided the assistant, or keep refining your request.</p>
+                        <div class="actions">
+                            <button class="btn primary" id="request-review"><span>Get AI feedback</span> {{ icon('arrow') }}</button>
+                            <button class="btn outline" id="self-review">Self-review</button>
                         </div>
-                    {% endfor %}
+                        <p id="review-info" class="fine" hidden>Feedback sends this conversation and the scenario to {{ provider }}.</p>
+                    </div>
                 </div>
-            {% endif %}
-        </header>
-
-        <main>
-            <div class="chat-container">
-                <div id="chat-box" class="chat-box"></div>
-            </div>
-
-            <form id="chat-form" class="chat-form">
-                <textarea id="user-input" placeholder="Type your message... (Shift+Enter for new line)" rows="1"></textarea>
-                <button type="submit">Send</button>
-            </form>
-            <div class="task-actions">
-                <button id="export-chat-btn" class="secondary-btn">Export Chat</button>
-                <button id="complete-btn" class="complete-btn" disabled>Complete Task</button>
-            </div>
-        </main>
-
-        <!-- Move grading containers outside of <main> so they are visible when main is hidden -->
-        <div id="grading-in-progress" class="grading-result" style="display: none;">
-            <h2>Grading in Progress...</h2>
-            <p>Please wait while your submission is being evaluated.</p>
-        </div>
-        <div id="grading-result" class="grading-result" style="display: none;"></div>
-    </div>
-
-    <script>
-        const taskId = "{{ task_id }}";
-        const taskGradingType = "{{ task.grading }}";
-    </script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/showdown/2.1.0/showdown.min.js"></script>
-    <script src="{{ url_for('static', filename='script.js') }}"></script>
-
-    <!-- About Modal -->
-    <div id="about-modal" class="modal" style="display: none;">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h2>About AI Dojo</h2>
-                <span class="close-btn">&times;</span>
-            </div>
-            <div>
-                <p>This is a free, open-source project created by <a href="https://www.jasonwillems.com" target="_blank" rel="noopener noreferrer">Jason Willems</a>. Feel free to fork it or submit a PR.</p>
-                <p>You can add new tasks in the YAML spec at <code>tasks.yaml</code>.</p>
-                <p><a href="https://github.com/at1as/ai-dojo" target="_blank" rel="noopener noreferrer">View on GitHub</a></p>
-            </div>
-        </div>
-    </div>
-    <script>
-        (function(){
-            const aboutBtn = document.getElementById('about-btn');
-            const aboutModal = document.getElementById('about-modal');
-            if (aboutBtn && aboutModal) {
-                const closeBtn = aboutModal.querySelector('.close-btn');
-                aboutBtn.addEventListener('click', () => aboutModal.style.display = 'flex');
-                if (closeBtn) closeBtn.addEventListener('click', () => aboutModal.style.display = 'none');
-                window.addEventListener('click', (e) => { if (e.target === aboutModal) aboutModal.style.display = 'none'; });
-            }
-        })();
-    </script>
-
-    <!-- Modal for YAML Submission -->
-    <div id="yaml-modal" class="modal" style="display: none;">
-        <div class="modal-content">
-            <h3>Submit Your Final YAML Spec</h3>
-            <p>Please paste your final YAML spec below to be graded.</p>
-            <textarea id="yaml-submission-input" rows="10"></textarea>
-            <div class="modal-buttons-right">
-                <button id="cancel-yaml-submission" class="secondary-btn">Cancel</button>
-                <button id="submit-yaml-spec" class="complete-btn">Submit for Grading</button>
-            </div>
-        </div>
-    </div>
-
-    <!-- Modal for SQL Submission -->
-    <div id="sql-modal" class="modal" style="display: none;">
-        <div class="modal-content">
-            <h3>Submit Your Final SQL Query</h3>
-            <p>Please paste your final SQL query below to be graded.</p>
-            <textarea id="sql-submission-input" rows="10"></textarea>
-            <div class="modal-buttons-right">
-                <button id="cancel-sql-submission" class="secondary-btn">Cancel</button>
-                <button id="submit-sql-query" class="complete-btn">Submit for Grading</button>
-            </div>
-        </div>
-    </div>
-
-    <!-- Modal for viewing file content -->
-    <div id="file-modal" class="modal" style="display: none;">
-        <div class="modal-content">
-            <span class="close-btn">&times;</span>
-            <div class="modal-header">
-                <h3 id="modal-filename"></h3>
-                                <div class="modal-buttons">
-                    <button id="modal-copy-chat-btn">Copy to Chat</button>
-                    <button id="modal-copy-btn">Copy to Clipboard</button>
+                <form id="compose">
+                    <p class="fine" id="context-info"></p>
+                    <label for="prompt" class="sr">Your prompt</label>
+                    <textarea id="prompt" rows="4" maxlength="3200" placeholder="Write your first prompt…" required></textarea>
+                    <div class="between send-row">
+                        <button type="button" id="hint" class="text-btn">{{ icon('hint',17) }} <span>Try a starter</span></button>
+                        <button type="button" class="btn outline" id="copy-prompt" hidden>{{ icon('copy',16) }} <span>Copy with notes</span></button>
+                        <button class="btn primary" id="send" disabled><span>Send prompt</span> {{ icon('arrow') }}</button>
+                    </div>
+                    <div id="paste" hidden>
+                        <details id="manual-copy" hidden>
+                            <summary>Clipboard unavailable. Select the text to copy.</summary>
+                            <textarea aria-label="Prompt and source for copying" readonly rows="4"></textarea>
+                        </details>
+                        <label for="reply">Paste your AI’s reply</label>
+                        <textarea id="reply" rows="3" maxlength="8000" placeholder="Use your organization’s approved AI tool, then paste its response here."></textarea>
+                        <button class="btn primary" id="add" disabled>Add exchange {{ icon('arrow') }}</button>
+                    </div>
+                </form>
+                <p id="limit" class="fine" hidden>Ten exchanges complete. Review your conversation or start again.</p>
+                <p id="busy" role="status" class="sr"></p>
+                <p id="error" role="alert" class="notice" hidden></p>
+                <div class="between chat-foot">
+                    <span id="storage-note">Saved in this browser</span>
+                    <div class="actions">
+                        <button id="export-chat" class="text-btn" hidden>{{ icon('download',15) }} Export</button>
+                        <button id="reset-chat" class="text-btn" hidden>{{ icon('again',15) }} Start over</button>
+                    </div>
                 </div>
-            </div>
-            <pre id="modal-file-content"></pre>
+            </section>
+            <section id="reflection" tabindex="-1" class="panel reflection" aria-labelledby="reflection-title" hidden>
+                <h2 id="reflection-title">Review your approach</h2>
+                <div id="source-check" class="habit" hidden>
+                    <strong>Check the coach against the source</strong>
+                    {{ task.reference }}
+                </div>
+                <div id="personal"></div>
+                <div id="try-more" class="actions">
+                    <button id="use-suggestion" class="btn outline">Try this prompt</button>
+                    <button id="revise" class="text-btn">Keep chatting</button>
+                </div>
+                <h3>Your own check</h3>
+                <p>{{ task.check }}</p>
+                <details class="reference"><summary>Compare with the source</summary><p>{{ task.reference }}</p></details>
+                <form id="finish">
+                    <label for="note">What did you check or change before using the answer?</label>
+                    <textarea id="note" rows="3" maxlength="1200" placeholder="One detail I checked was…" required></textarea>
+                    <button class="btn primary" disabled>Save reflection &amp; finish {{ icon('check') }}</button>
+                </form>
+                <div id="finished" hidden>
+                    <h3>Your reflection</h3>
+                    <p id="saved-note"></p>
+                    <button id="edit-note" class="text-btn">Edit reflection</button>
+                    <p class="habit"><strong>For next time</strong> {{ task.takeaway }}</p>
+                    <h3>A prompt to adapt at work</h3>
+                    <blockquote id="prompt-template">{{ task.template }}</blockquote>
+                    <button id="copy-template" class="text-btn">{{ icon('copy',16) }} Copy template</button>
+                    <div class="between">
+                        <span class="done">Practice complete</span>
+                        <a id="continue" class="btn primary"><span>Next scenario</span> {{ icon('arrow') }}</a>
+                    </div>
+                </div>
+            </section>
         </div>
     </div>
-</body>
-</html>
+</div>
+<dialog id="example" aria-labelledby="example-title">
+    <div class="between"><h2 id="example-title">Worked example</h2><button class="icon-btn" id="dismiss" aria-label="Close example">{{ icon('close') }}</button></div>
+    <p class="fine">This is a sample conversation. Your assistant may respond differently.</p>
+    {% for prompt, answer in [(task.opener, task.first), (task.followup, task.revised)] %}
+    <div class="turn"><strong>{{ 'First prompt' if loop.first else 'Follow-up' }}</strong><p class="sample-prompt">{{ prompt }}</p></div>
+    <div class="turn assistant"><strong>Example reply</strong><p>{{ answer }}</p></div>
+    {% endfor %}
+    <p class="habit"><strong>What to notice</strong> {{ task.reference }}</p>
+    <button class="btn primary" id="back-to-practice">Back to practice {{ icon('arrow') }}</button>
+</dialog>
+{% endblock %}

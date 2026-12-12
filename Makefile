@@ -1,42 +1,38 @@
-SHELL := /bin/bash
-
-.PHONY: help venv install run freeze fmt lint clean
+.DEFAULT_GOAL := run
+.PHONY: help venv install run test freeze fmt lint clean
 
 VENV := .venv
 PY := $(VENV)/bin/python
-PIP := $(VENV)/bin/pip
 PYTHON ?= python3
-
-.DEFAULT_GOAL := run
 
 help: ## Show available make targets
 	@grep -E '^[a-zA-Z_-]+:.*?## ' Makefile | awk 'BEGIN{FS=":.*?## "}{printf "%-15s %s\n", $$1, $$2}'
 
-venv: ## Create a local virtual environment (.venv)
-	@test -d $(VENV) || $(PYTHON) -m venv $(VENV)
-	@$(PIP) install -U pip >/dev/null 2>&1 || true
-	@$(PIP) -V
+venv: ## Create a local virtual environment
+	@test -x $(PY) || $(PYTHON) -m venv $(VENV)
 
-install: venv ## Install dependencies (requirements.txt if present, otherwise core deps)
-	@if [ -f requirements.txt ]; then \
-		$(PIP) install -r requirements.txt; \
-	else \
-		$(PIP) install flask pandas pyyaml openai; \
-	fi
+$(VENV)/.installed: requirements.txt | venv
+	$(PY) -m pip install -r requirements.txt
+	@touch $@
 
-run: install ## Run the Flask app
+install: $(VENV)/.installed ## Install the application dependencies
+
+run: install ## Run AI Dojo on localhost
 	@$(PY) app.py
 
-freeze: venv ## Freeze current environment to requirements.txt
-	@$(PIP) freeze > requirements.txt
+test: install ## Run offline tests
+	@DOJO_OFFLINE=1 $(PY) -m unittest discover -s tests -v
 
-fmt: venv ## Format code with Black
-	@$(PIP) install black >/dev/null 2>&1 || true
-	@$(VENV)/bin/black .
+freeze: venv ## Print the exact versions in this environment
+	@$(PY) -m pip freeze
 
-lint: venv ## Lint code with flake8
-	@$(PIP) install flake8 >/dev/null 2>&1 || true
-	@$(VENV)/bin/flake8 . || true
+fmt: venv ## Format Python with Black
+	@$(PY) -m pip install black
+	@$(PY) -m black app.py practice.py tests/*.py
 
-clean: ## Remove Python caches and temporary files
-	rm -rf __pycache__ **/__pycache__ .pytest_cache .mypy_cache
+lint: venv ## Lint Python
+	@$(PY) -m pip install flake8
+	@$(PY) -m flake8 --max-line-length=110 app.py practice.py tests/*.py
+
+clean: ## Remove Python caches and the install marker
+	rm -rf __pycache__ tests/__pycache__ .pytest_cache .mypy_cache $(VENV)/.installed

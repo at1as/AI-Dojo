@@ -1,0 +1,10 @@
+# AI Dojo artwork
+
+The [practice page illustration](../static/dojo.webp) was generated with the built-in image generation tool and encoded as WebP for local delivery. The gate mark and interface icons are SVGs. The page uses locally served DM Sans and Newsreader from Fontsource, with their [font licenses](../static/fonts) included.
+
+## Illustration prompt
+
+Use case: illustration-story
+Asset type: original panoramic web masthead art, wide 2.7:1 Japanese landscape print. Just the art.
+A masterfully composed Japanese shin-hanga woodblock print of a peaceful mountainside dojo at sunrise. Deep midnight indigo ink on warm ivory paper, fading to soft chalk blue and slate blue in successive layers of distant mountains. A single large flat vermilion red circle of sun in the sky slightly above and to the RIGHT of a beautiful snow-streaked Mount Fuji peak. A few tiny swift flying birds. On the RIGHT foreground, a striking, beautifully detailed old Japanese training hall with broad sweeping tiled roof, dark wooden beams, small warm cream glowing shoji windows, and broad stone steps climbing up through wind-shaped pine trees. Off-center composition. Strong, elegant, graphic shapes with intricate carved linework, beautiful fine dry ink and subtle printed paper grain, delicate horizontal pale mist ribbons, soft morning light. Restrained palette of inky navy, faded indigo blue, warm off-white, only one rich red accent of the sun.
+Important framing: extra wide horizontal panorama, open and airy. Place the building at 77% width, Fuji peak at 42% width, sun around 57% width, trees framing right edge. Keep both the roof and entire sun well inside the image with some space above. Left quarter becomes very pale distant blue mountain shapes dissolving completely into BLANK pale ivory paper at left edge so this will blend into a light page. Right edge and bottom right corner are full bleed, dark inky pine and rocks cut by frame. Sky is plain warm white paper. No border. No typography, no people, no text or writing, no seal or signature, no UI, no watermark, no modern structures, no photorealism.
