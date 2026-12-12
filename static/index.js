@@ -81,7 +81,7 @@ function filter() {
         const mark = card.querySelector('.result-mark');
         mark.hidden = progress === 'Unstarted';
         mark.textContent = progress;
-        mark.classList.toggle('done', progress === 'Solved');
+        mark.classList.toggle('done', progress === 'Complete');
         const eligible = !savedOnly || record(id).saved;
         if (eligible) available++;
         const matches = (name, value) => !filters.has(name) || filters.getAll(name).includes(value);
@@ -113,14 +113,14 @@ panel.onchange = filter;
 search.oninput = filter;
 document.addEventListener('bookmarks', filter);
 
-function nextChallenge() {
-    const remaining = catalog.filter(t => status(t.id) !== 'Solved');
+function nextScenario() {
+    const remaining = catalog.filter(t => status(t.id) !== 'Complete');
     const ongoing = remaining.filter(t => status(t.id) === 'In progress')
         .sort((a, b) => record(b.id).updated - record(a.id).updated);
     const next = ongoing[0] || remaining[0];
     const start = $('#start');
     start.href = next ? taskURL(next.id) : '/progress';
-    start.title = next?.title || 'All challenges solved';
+    start.title = next?.title || 'All scenarios complete';
     $('#start span').textContent = !next ? 'View progress' :
         next === catalog[0] && !ongoing.length && remaining.length === catalog.length
             ? 'Start practicing' : 'Continue practice';
@@ -132,6 +132,6 @@ function nextChallenge() {
 
 refreshOnReturn(() => {
     setView(record('preferences').view || 'grid');
-    if (!savedOnly) nextChallenge();
+    if (!savedOnly) nextScenario();
     filter();
 });

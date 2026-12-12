@@ -2,7 +2,7 @@ export const $ = selector => document.querySelector(selector);
 export const $$ = selector => [...document.querySelectorAll(selector)];
 export const catalog = JSON.parse($('#catalog').textContent);
 export const taskURL = id => '/task/' + encodeURIComponent(id);
-const prefix = 'ai-dojo-v2:';
+const prefix = 'ai-dojo-v3:';
 const memory = new Map();
 
 export function read(key) {
@@ -41,22 +41,22 @@ export function clear(id) {
 
 export function status(id) {
     const item = record(id);
-    if (item.best === 5) return 'Solved';
-    return item.attempts || item.draft != null ? 'In progress' : 'Unstarted';
+    if (item.completed) return 'Complete';
+    return item.history?.length || item.prompt || item.reply ? 'In progress' : 'Unstarted';
 }
 
 export function refreshProgress() {
-    const solved = catalog.filter(t => status(t.id) === 'Solved').length;
-    $('#solved').textContent = solved;
-    $('#ring').setAttribute('stroke-dasharray', (solved * 100 / catalog.length) + ' 100');
-    return solved;
+    const complete = catalog.filter(t => status(t.id) === 'Complete').length;
+    $('#complete').textContent = complete;
+    $('#ring').setAttribute('stroke-dasharray', (complete * 100 / catalog.length) + ' 100');
+    return complete;
 }
 
 function syncBookmarks() {
     for (const button of $$('[data-bookmark]')) {
         const saved = Boolean(record(button.dataset.bookmark).saved);
         button.setAttribute('aria-pressed', saved);
-        button.title = saved ? 'Remove from saved' : 'Save challenge';
+        button.title = saved ? 'Remove from saved' : 'Save scenario';
     }
 }
 
@@ -67,7 +67,7 @@ for (const button of $$('[data-bookmark]')) {
         update(id, { saved });
         syncBookmarks();
         document.dispatchEvent(new Event('bookmarks'));
-        notify(saved ? 'Challenge saved' : 'Removed from saved');
+        notify(saved ? 'Scenario saved' : 'Removed from saved');
     };
 }
 

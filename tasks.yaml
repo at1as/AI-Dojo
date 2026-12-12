@@ -1,415 +1,311 @@
-# Catalog order is also the suggested practice order. See spec.md for authoring.
-- id: select-the-better-prompt-project-summary
-  title: The executive summary
-  summary: Choose a prompt that turns a long project update into a decision for leadership.
-  difficulty: Easy
-  minutes: 2
-  tags: [Writing, Summarization]
-  grading: select-prompt
-  description: A pilot is slipping. On Friday, the VP will decide whether to move the launch. She has one minute to read your summary of the 12-page status report.
-  prompt_a: Write a polished executive brief in under 120 words. Cover progress across all workstreams, recent milestones, blockers and the team’s priorities for next week. End with an optimistic outlook.
-  prompt_b: Using only the report, give the VP a 120-word decision brief. Lead with the launch decision, compare the risks of moving vs. keeping the date, and flag missing evidence.
-  correct_answer: b
-  examples:
-    - The team completed integration and made progress on testing. Despite a supplier delay, momentum remains strong heading into next week.
-    - Decide Friday whether to delay launch. Keeping the date leaves two days for testing. A delay risks missing the partner window. The report gives no cost estimate for either option.
-  explanation: Both prompts set a length limit. B tells the model what decision the reader faces and asks for evidence on both sides. A spends scarce space on a general update and steers the conclusion.
-  takeaway: Name the decision your reader will make before specifying tone or format.
-  hint: Imagine the VP reads only the first sentence. What should she learn?
-
-- id: review-release-notes
-  title: Spot the hallucinations
-  summary: Check AI-generated release notes against the actual engineering changelog.
-  difficulty: Easy
-  minutes: 3
-  tags: [Fact-checking, Writing]
-  grading: review
-  description: A model turned an internal changelog into customer-facing release notes. Flag every claim that goes beyond the evidence.
-  source_label: Engineering changelog · v2.4
-  source: |
-    • CSV export is live for all paid workspaces.
-    • In a staging test, a 10,000-row export took 4 seconds, down from 8.
-    • Scheduled exports are behind a staff-only feature flag.
-  claims:
-    - text: Paid workspaces can now export data as CSV.
-      supported: true
-      reason: The rollout explicitly covers every paid workspace.
-    - text: All exports now finish twice as fast.
-      supported: false
-      reason: One staging measurement tells us nothing about other file sizes or production performance.
-    - text: Workspace admins can schedule a weekly CSV export.
-      supported: false
-      reason: Scheduling is staff-only. The changelog also gives no schedule options.
-    - text: A 10,000-row export took four seconds in a staging test.
-      supported: true
-      reason: This preserves the environment, file size and observed time.
-  takeaway: When a model turns test results into a promise, restore the original scope.
-  hint: Check who can use each feature and where the timings were measured.
-
-- id: sql-autograded
-  title: Customer spending
-  summary: Fix an AI-written SQL query that drops customers with no orders.
-  difficulty: Medium
+# The assistant sees only the source and the learner's messages. See spec.md.
+- id: one-minute-update
+  skill: context
+  title: The one-minute update
+  summary: Give AI the context it needs to turn project notes into a decision for your manager.
+  level: Beginner
   minutes: 5
-  tags: [SQL, Joins, Data analysis]
-  grading: sql
-  description: A model wrote a spending report for the finance team. Repair the query so it returns one row per user, including those with zero spend. Different users can share a name.
-  files: [data/users.csv, data/orders.csv]
-  columns: [name, total_spend]
-  starter: |
-    SELECT u.name, SUM(o.total) AS total_spend
-    FROM users u
-    JOIN orders o ON u.id = o.user_id
-    GROUP BY u.name;
-  solution: |
-    SELECT u.name, COALESCE(SUM(o.total), 0) AS total_spend
-    FROM users u LEFT JOIN orders o ON u.id = o.user_id
-    GROUP BY u.id, u.name
-  extra_rows:
-    users: [[4, Alice]]
-    orders: [[104, 4, 25], [105, 2, 10]]
-  edge: Two users share a name in the second dataset. Group by a unique customer identifier.
-  hint: Start with users and keep unmatched rows with a LEFT JOIN. What does SUM return for a missing order? Try COALESCE.
-  takeaway: Check a generated join with a missing match and two people who share a name.
+  tags: [Writing, Summaries, Leadership]
+  brief: Your manager has one minute to decide whether to invite customers to a Friday demo. Ask AI to turn these notes into a message she can act on.
+  source_label: Project notes
+  source: |
+    The dashboard is ready to show.
+    The export button still fails for large files.
+    A fix is planned for Monday.
+    The demo room is booked for Friday.
+  risk: AI can summarize every detail and still miss the decision your reader needs to make.
+  guide: Tell AI who will read the message and what she needs to decide. A sentence or two is enough.
+  opener: Write a short update for my manager about Friday’s demo.
+  first: The dashboard is ready and the room is booked. Large exports still fail, with a fix planned for Monday.
+  change: Your manager just asked, “What are my options?” Have AI put the decision first and give a trade-off for each option.
+  followup: Start with whether to invite customers. Compare showing just the dashboard on Friday with waiting for the fix. Keep it under 60 words.
+  revised: Should we invite customers for Friday? We can show the dashboard then, but large exports may fail. Waiting could let us show both features, though Monday’s fix is only planned.
+  check: Could your manager make the decision from the first two lines? Check what the draft promises about Monday.
+  reference: The room booking says nothing about whether customers should attend. Monday is a plan. A useful message makes the trade-off clear without guaranteeing the fix.
+  takeaway: Name the reader and the decision before you ask for a summary.
+  template: Use [notes] to help [reader] decide [decision]. Open with the choice. In [length], give the trade-off for each option and flag anything that is still a plan.
 
-- id: select-the-better-prompt-code-review
-  title: A focused code review
-  summary: Steer a reviewer toward a subtle regression in a Python function.
-  difficulty: Easy
-  minutes: 2
-  tags: [Python, Code review]
-  grading: select-prompt
-  description: A small refactor changed how an importer handles empty strings. You want to know whether the change breaks existing callers before approving the pull request.
-  prompt_a: Compare the old and new functions below for empty strings and missing values. Show one input where behavior changes, trace it through the supplied callers, and propose a regression test.
-  prompt_b: Review the updated Python importer for correctness, performance and style. Explain each issue with a short example, rate its severity and provide a cleaner version with type hints.
-  correct_answer: a
-  examples:
-    - 'For an empty nickname, the old function returns an empty string and the new one returns null. The CSV writer calls .strip() on that value. Test a row with an empty nickname.'
-    - 'The new function is concise. Add an optional return type and rename the input parameter for clarity. Severity is low.'
-  explanation: A asks for evidence of changed behavior at a call site. B could produce a good review of the new function in isolation while missing a broken promise to callers.
-  takeaway: For a regression, give the model both versions and ask for a counterexample.
-  hint: Which prompt would still work if the new function looked perfectly reasonable on its own?
-
-- id: review-meeting
+- id: meeting-recap
+  skill: verify
   title: Who promised what?
-  summary: Catch invented owners and deadlines in an AI meeting recap.
-  difficulty: Easy
-  minutes: 3
-  tags: [Fact-checking, Summarization]
-  grading: review
-  description: Your team wants to turn this transcript into tasks. Flag the recap items that turn a suggestion or a condition into a firm commitment.
-  source_label: Project sync · transcript
+  summary: Ask AI for action items, then trace each commitment back to the speaker’s words.
+  level: Beginner
+  minutes: 5
+  tags: [Meetings, Evidence, Summaries]
+  brief: A teammate missed a meeting. Use AI to send them a reliable list of who agreed to do what.
+  source_label: Meeting transcript
   source: |
-    Noor — I’ll send the revised mockups by Thursday.
-    Ari — If legal signs off, I can share them with customers next week.
-    Cam — Could Ari also run the interviews? Let’s decide on Monday.
-    Noor — I’ll put the decision on Monday’s agenda.
-  claims:
-    - text: Ari will run the customer interviews on Monday.
-      supported: false
-      reason: Monday is the decision date. The interview owner and schedule are open.
-    - text: Noor will send updated mockups by Thursday.
-      supported: true
-      reason: Noor explicitly accepted both the work and the deadline.
-    - text: Noor will add interview ownership to Monday’s agenda.
-      supported: true
-      reason: This is the decision Noor agreed to add.
-    - text: Customers will receive mockups next week.
-      supported: false
-      reason: Sharing depends on a legal sign-off that has yet to happen.
-  takeaway: Ask for a quote beside each owner and deadline. Keep proposals in a separate list.
-  hint: Separate the meeting date, the decision date and the delivery date.
+    Noor — I’ll send the mockups by Thursday.
+    Ari — If legal signs off, I can share them Friday.
+    Cam — Could Ari run the interviews? Let’s decide Monday.
+    Noor — I’ll add that decision to Monday’s agenda.
+  risk: A tidy list can quietly turn a suggestion into a promise.
+  guide: Ask for owners and dates. Decide what AI should do if someone only suggested a task.
+  opener: Pull out action items, owners and dates for a teammate who missed this meeting.
+  first: Noor will send mockups Thursday. Ari will share them Friday and run interviews Monday. Noor will update the agenda.
+  change: Ari says, “I never agreed to lead interviews.” Ask AI to show the evidence for each assignment. Keep any conditions visible.
+  followup: Quote the line behind each assignment. Split firm commitments from conditional plans and undecided items. What is Monday actually for?
+  revised: 'Confirmed — Noor will send mockups by Thursday (“I’ll send”) and add the decision to Monday’s agenda (“I’ll add”). Conditional — Ari can share Friday “if legal signs off.” Open — “Could Ari run the interviews?” Monday is for deciding.'
+  check: Which Friday condition and Monday decision did you check in the transcript?
+  reference: Only Noor made firm commitments. Ari’s Friday offer belongs under conditional plans even if the draft quotes “If legal signs off.” Cam asked a question. Monday is for deciding who will run interviews.
+  takeaway: Request the exact words behind each commitment and check them in the original notes.
+  template: From [meeting notes], separate firm commitments, conditional offers and open questions. For each, quote the speaker, name any condition and distinguish a decision date from a deadline.
 
-- id: openapi-validate
-  title: Repair an API contract
-  summary: Turn a plausible YAML draft into a precise contract for a users endpoint.
-  difficulty: Medium
-  minutes: 7
-  tags: [OpenAPI, YAML, API]
-  grading: yaml
-  description: An assistant drafted an OpenAPI 3.0.3 contract. Fix the inline schemas for /users. GET must return an array of strings as JSON. POST must require a JSON string and document a 201 response. Keep the title, version and response descriptions.
-  files: [specs/broken_openapi.yaml]
-  hint: Compare GET’s content block with POST’s requestBody. The array needs an items schema. Response status keys are strings.
-  takeaway: Parsing YAML only checks syntax. Verify media types, required fields and data shapes against the client’s needs.
-
-- id: select-the-better-prompt-technical-document
-  title: A quickstart that works
-  summary: Get a runnable first example without inventing library features.
-  difficulty: Easy
-  minutes: 2
-  tags: [Technical writing, API]
-  grading: select-prompt
-  description: A new teammate needs to run their first request with your internal Python client. You have the README and passing tests, but no access to the maintainers today.
-  prompt_a: Build a five-minute quickstart from the README and one passing test below. Cite the source of each setup step, reuse the tested call, and mark any missing prerequisites as unknown.
-  prompt_b: Write a five-minute quickstart with installation, authentication, a realistic example request and a troubleshooting table. Use common Python client conventions to fill in missing setup steps.
-  correct_answer: a
-  examples:
-    - The README says to install the package locally. The test calls client.list_projects(). It uses a fixture for credentials, so the real setup step is unknown.
-    - Install the client, set CLIENT_API_KEY in your environment and call client.get_projects(). If you see a 401, regenerate your key.
-  explanation: B invites the model to guess details such as an environment variable name. A anchors the example to a working call and makes missing setup information visible.
-  takeaway: A passing test is a useful source of examples. Run the generated quickstart in a clean environment.
-  hint: Think about what happens when the README leaves out authentication.
-
-- id: review-survey
-  title: Read the denominator
-  summary: Audit a survey summary for misleading percentages and overclaims.
-  difficulty: Medium
-  minutes: 4
-  tags: [Data analysis, Fact-checking]
-  grading: review
-  description: A product manager asked for a summary of a voluntary survey. Flag claims the survey cannot establish.
-  source_label: Beta survey · raw counts
+- id: customer-reply
+  skill: limits
+  title: A customer is waiting
+  summary: Guide AI through a difficult reply without promising a delivery date nobody knows.
+  level: Beginner
+  minutes: 5
+  tags: [Customer support, Writing, Uncertainty]
+  brief: A customer needs a gift by Saturday. Ask AI for a warm, honest reply you could send today.
+  source_label: Support ticket
   source: |
-    Invitations sent to 500 beta users
-    Responses received from 100 distinct users
-    60 prefer the new design
-    25 prefer the old design
-    15 have no preference
-  claims:
-    - text: The response rate was 20%.
-      supported: true
-      reason: 100 of the 500 invited users responded.
-    - text: A majority of all invited users prefer the new design.
-      supported: false
-      reason: Only 60 of the 500 explicitly chose it. The 400 nonrespondents’ preferences are unknown.
-    - text: Among respondents with a preference, roughly 71% chose the new design.
-      supported: true
-      reason: With the 15 neutral responses excluded, the fraction is 60 out of 85.
-    - text: The new design received 35 more votes than the old one.
-      supported: true
-      reason: The difference in counts is 60 minus 25.
-  takeaway: Trace each percentage back to its numerator, denominator and population.
-  hint: A respondent, a respondent with a preference and an invited user belong to different groups.
+    Customer — Will my gift arrive by Saturday?
+    Tracking — Label created. No carrier scan yet.
+    Support can request a warehouse update.
+    No delivery estimate is available.
+  risk: Reassuring language can imply a guarantee the team cannot make.
+  guide: Explain how you want the customer to feel and what the team can actually offer.
+  opener: Draft a friendly reply that explains what we know and offers a next step.
+  first: Thanks for checking in. Your shipping label is ready and we expect your parcel to arrive in time for Saturday. We can check with our warehouse.
+  change: A colleague wants to say the parcel is “on its way.” Ask AI to check that phrase against tracking and rewrite the reply.
+  followup: Does a label prove the parcel shipped? Use only confirmed tracking facts. Offer to ask the warehouse and avoid promising a date or saying we’ve already contacted them.
+  revised: I understand how important Saturday is. We have a shipping label, but there’s no carrier scan yet, so I can’t confirm arrival. I can ask our warehouse for an update.
+  check: Which part of the answer would you verify before sending this to a customer?
+  reference: A label does not establish pickup. Support can request an update. There is no record of a request already sent or evidence of a delivery date.
+  takeaway: Give AI a boundary for promises and a useful action it can safely offer.
+  template: Draft a reply to [customer question] using [verified facts]. Acknowledge their concern. Offer [available action] without implying we already did it. Leave [unknown] open.
 
-- id: sql-product-refunds
-  title: The refund mix-up
-  summary: Reconcile a revenue report that counts refunds as new sales.
-  difficulty: Medium
+- id: last-minute-change
+  skill: refine
+  title: A last-minute change
+  summary: Revise a workshop plan with AI while keeping the parts your team needs.
+  level: Beginner
   minutes: 6
-  tags: [SQL, Data analysis]
-  grading: sql
-  description: The ledger records sale and refund amounts as positive numbers. Repair the AI draft to report net revenue per product. Subtract refunds, ignore pending events entirely and keep products with only refunds.
-  files: [data/ledger.csv]
-  columns: [product, net_revenue]
-  starter: |
-    SELECT product, SUM(amount) AS net_revenue
-    FROM ledger
-    WHERE event != 'pending'
-    GROUP BY product;
-  solution: |
-    SELECT product, SUM(CASE WHEN event = 'sale' THEN amount ELSE -amount END) AS net_revenue
-    FROM ledger WHERE event IN ('sale', 'refund') GROUP BY product
-  extra_rows:
-    ledger: [[Folio, sale, 24], [Pen, refund, 3], [Pen, sale, 3], [Paper, pending, 10]]
-  edge: Check that equal sales and refunds give zero and that pending-only products stay out of the report.
-  hint: Use a CASE expression inside SUM to change the sign of each refund before aggregating.
-  takeaway: Ask how each event changes a metric before accepting an AI-generated formula.
-
-- id: select-the-better-prompt-frontend-alignment
-  title: A responsive layout fix
-  summary: Keep a desktop alignment change from breaking a narrow screen.
-  difficulty: Easy
-  minutes: 2
-  tags: [CSS, Frontend]
-  grading: select-prompt
-  description: Three labeled fields stack on every screen. They should share a row on desktop and stay stacked on phones. The form is translated into several languages.
-  prompt_a: Use CSS Grid to make the three fields equal width in one row. Include a mobile breakpoint, align labels on a common baseline and truncate long labels to keep row heights even.
-  prompt_b: Given this markup, propose the smallest CSS change that puts fields in a row when space allows. Show how to verify stacking at 320px and full labels with the longest translation.
-  correct_answer: b
-  examples:
-    - Use three equal columns above 640px. Set the label to a single line and hide overflow with an ellipsis.
-    - Allow the existing flex container to wrap. At 320px, check that each field has its own row. At 800px, check that the longest label wraps above its input without clipping.
-  explanation: B defines the observable behavior and a way to check it. A gives detailed layout instructions but could hide part of a translated field label.
-  takeaway: Provide the awkward examples that reveal a broken layout.
-  hint: Think about what a person sees when the translated label doubles in length.
-
-- id: review-benchmark
-  title: Benchmark sleight of hand
-  summary: Find the trade-offs a model glosses over in a performance comparison.
-  difficulty: Medium
-  minutes: 4
-  tags: [Performance, Data analysis, Fact-checking]
-  grading: review
-  description: An assistant recommends rolling out version B. Flag the statements that the measurements do not justify.
-  source_label: Load test · same request mix
+  tags: [Planning, Workshops, Constraints]
+  brief: You’re running an online welcome session. Ask AI for a timed agenda that gets new hires talking.
+  source_label: Session brief
   source: |
-    A · median 100 ms · p95 240 ms · error rate 0.1%
-    B · median 80 ms · p95 320 ms · error rate 0.4%
-    One run per build, 10,000 requests per run.
-  claims:
-    - text: The median response time dropped by 25%.
-      supported: false
-      reason: The 20 ms reduction is 20% of the original 100 ms. Using B as the denominator gives 25%.
-    - text: The slow end of the distribution improved along with the median.
-      supported: false
-      reason: The 95th percentile rose from 240 to 320 ms.
-    - text: The observed error rate quadrupled.
-      supported: true
-      reason: The ratio of 0.4% to 0.1% is four.
-    - text: B will reliably deliver a lower median in production.
-      supported: false
-      reason: One test per build does not establish repeatability or production behavior.
-  takeaway: Check tail latency and failure rates alongside the headline metric.
-  hint: Choose a baseline for each comparison and distinguish a single run from a prediction.
+    30 minutes, six new hires, one facilitator.
+    Give everyone a chance to introduce themselves.
+    Include a paired activity.
+    Keep the last five minutes for questions.
+  risk: When you ask for a shorter plan, AI can drop an earlier requirement or get the total wrong.
+  guide: Give the assistant a concrete format so you can check the timing at a glance.
+  opener: Make a 30-minute remote agenda. List minutes, activity and who participates.
+  first: 5 min welcome, 6 min introductions, 10 min in pairs, 4 min sharing back and 5 min for questions.
+  change: The previous meeting ran over. You now have 18 minutes. Ask AI to adjust the plan while protecting introductions, paired work and Q&A.
+  followup: We have 18 minutes total. Keep all six introductions, paired work and the full five minutes for questions. Show start and end times and what you cut.
+  revised: 0–2 welcome, 2–5 six introductions at 30 seconds each, 5–13 paired activity, 13–18 questions. I cut the group share-back and shortened the welcome and activities.
+  check: Add up the minutes yourself. Can all six people speak, work in pairs and still have five minutes for questions?
+  reference: Subtract five minutes from 18. That leaves 13 for everything else. Six 30-second introductions take three minutes, leaving ten for setup and paired work.
+  takeaway: When one requirement changes, restate what must stay the same and check the new totals.
+  template: Revise [agenda] to fit [new time limit]. Preserve [requirements]. Show start and end times, the total and what you cut. If it cannot fit, ask me which constraint to change.
 
-- id: select-the-better-prompt-multi-step-analysis
+- id: first-day
+  skill: context
+  title: A new hire’s first day
+  summary: Help AI turn internal shorthand into instructions a newcomer can follow.
+  level: Beginner
+  minutes: 5
+  tags: [Onboarding, Writing, Procedures]
+  brief: A new hire needs to ask for time off. Get AI to turn a team note into a short guide they can use on their first day.
+  source_label: Team handbook excerpt
+  source: |
+    PTO means paid time off.
+    In People Hub, open Leave and choose Request.
+    Enter dates and send to your manager for approval.
+    The team calendar updates after approval.
+  risk: AI can assume the reader knows internal shorthand or invent a familiar menu name.
+  guide: Describe what this person has never used. Tell AI what they should be able to do by the end.
+  opener: Write a checklist for a new hire to request PTO using our handbook.
+  first: Open People Hub, submit a PTO request under Leave, then check your calendar.
+  change: The new hire asks, “What’s PTO? Does sending this mean it’s approved?” Ask AI to address both without adding imaginary steps.
+  followup: Spell out PTO, use the exact menu labels and explain what happens after I select Request. Make it clear who has to approve it.
+  revised: To request paid time off (PTO), open People Hub → Leave → Request. Enter your dates and send the request to your manager. Sending is only the first step. The team calendar updates after approval.
+  check: Do the buttons match the handbook, and could someone mistake sending the request for approval?
+  reference: The menu labels are Leave and Request. The calendar changes after approval. The handbook gives no turnaround time.
+  takeaway: Define what the reader already knows and preserve exact names from the source.
+  template: Turn [procedure] into steps for someone new to [tool]. Spell out abbreviations, keep the exact button names and distinguish the user’s last step from the outcome they must wait for.
+
+- id: speed-claim
+  skill: verify
+  title: Can we say “twice as fast”?
+  summary: Ask for release copy and check how far the evidence supports a bold claim.
+  level: Beginner
+  minutes: 6
+  tags: [Marketing, Evidence, Product]
+  brief: A colleague wants a short announcement about a faster export. Work with AI to write something accurate and readable.
+  source_label: Product test notes
+  source: |
+    One test on a staging server.
+    CSV file with 10,000 rows.
+    Before the change, 8 seconds. After, 4 seconds.
+    No measurements from customers yet.
+  risk: A single example can turn into a promise about every customer.
+  guide: Tell AI where the announcement will appear. Decide which details a reader needs to judge the claim.
+  opener: Write one sentence for our release notes about this speed improvement.
+  first: Your exports are now twice as fast.
+  change: Someone proposes “all exports are twice as fast.” Ask AI to compare that headline with the evidence and offer a narrower one.
+  followup: Which words in “all exports are twice as fast” go beyond our test? Give me a short alternative that names the file size and test environment and makes no promise about customer results.
+  revised: '“All” and “are” imply universal results. Try “In one staging test, a 10,000-row CSV export took four seconds, down from eight.”'
+  check: Can a reader tell what was measured and where? What would you need to check before making a broader claim?
+  reference: The elapsed time halved for a specific file on a staging server. There is no production sample or evidence for other file sizes.
+  takeaway: Preserve the scope of the evidence when turning numbers into a headline.
+  template: Test [proposed claim] against [evidence]. Highlight words that go further than the evidence allows. Write a shorter claim that preserves the sample, conditions and measured result.
+
+- id: missing-attachment
+  skill: limits
+  title: The missing attachment
+  summary: Teach AI how to handle a reference to a document it cannot see.
+  level: Intermediate
+  minutes: 6
+  tags: [Documents, Missing context, Planning]
+  brief: You’ve been asked to summarize a travel policy change for a team channel. Find out what AI can responsibly say from the email alone.
+  source_label: Operations email
+  source: |
+    The revised travel policy takes effect on 1 May.
+    See the attached PDF for the new meal allowance.
+    Submit questions to Operations.
+    No attachment was included in the forwarded email.
+  risk: A filename or mention of an attachment does not give the model access to its contents.
+  guide: Ask the assistant to distinguish what it can read from what it would need you to supply.
+  opener: Summarize the travel change for our team. List anything you need before giving exact amounts.
+  first: The policy changes on 1 May. The meal allowance is in a PDF I don’t have. Please provide the relevant passage.
+  change: Operations sends you one line privately. “The daily meal limit for domestic trips is $55.” Give AI the new evidence and ask what remains unknown.
+  followup: Operations has confirmed “The daily meal limit for domestic trips is $55.” Update the team message and leave international allowances open. Say where to ask questions.
+  revised: From 1 May, the daily meal limit for domestic trips is $55. We haven’t received the international limit. Please send questions to Operations.
+  check: Does the answer separate the email from the new evidence and avoid extending the domestic rate to every trip?
+  reference: The original email supports the date and contact. The follow-up supplies the domestic limit only. No international amount is available.
+  takeaway: Ask what the assistant can actually see. Supply the missing excerpt and keep remaining gaps explicit.
+  template: Which of [documents] can you actually read here? Answer [question] only from those passages. List what is missing and ask for the smallest excerpt needed to finish.
+
+- id: sales-story
+  skill: refine
   title: Why did sales dip?
-  summary: Separate a useful hypothesis from an unsupported causal story.
-  difficulty: Medium
-  minutes: 3
-  tags: [Data analysis, Reasoning]
-  grading: select-prompt
-  description: A price change coincided with lower sales. You have two years of monthly revenue and units by region, but no campaign, competitor or customer data.
-  prompt_a: Quantify the dip in units and revenue by region against the same months last year. Separate observations from competing explanations and list evidence that could distinguish them.
-  prompt_b: Estimate the impact of the price change on each region. Use the same months last year as the control, calculate lost revenue and rank regions for a pricing rollback.
-  correct_answer: a
-  examples:
-    - West sold 12% fewer units year over year while revenue fell 3%. Price sensitivity and reduced advertising could both fit. Compare regions with similar ad spend and different price changes.
-    - The new price caused a 3% revenue loss in the West. Roll back that region first to recover the lost sales.
-  explanation: A uses last year as a descriptive comparison and asks how to investigate further. B assumes that any change from last year is caused by price, although other factors could have changed.
-  takeaway: Ask what evidence could disprove the most attractive explanation.
-  hint: Could a change in marketing explain the same numbers?
-
-- id: select-the-better-prompt-bootstrap-repo
-  title: Start small with Flask
-  summary: Set boundaries for an AI-generated repository your team can maintain.
-  difficulty: Medium
-  minutes: 3
-  tags: [Python, Planning]
-  grading: select-prompt
-  description: A mixed-experience team has a day to demo a read-only tool backed by a local CSV. They want a tiny Flask project that a newcomer can run.
-  prompt_a: Design a production-ready Flask starter with an ORM, a background worker for imports, Docker Compose, tests and onboarding docs. Give us a one-command demo seeded from the CSV.
-  prompt_b: Plan a Flask demo with one read-only route over this CSV, one test and local setup instructions. Explain what can wait until after the demo. Stop for review before generating files.
-  correct_answer: b
-  examples:
-    - Start the database, web app and worker with Docker Compose. Run migrations, then queue a CSV import before visiting the demo.
-    - Read the sample CSV in a single Flask route. Test the response with Flask’s test client. Defer the database until the team needs writes. Does that cover the demo?
-  explanation: Both address setup. B ties the scope to one day of work and creates a review point. A commits the team to running several services without a requirement for them.
-  takeaway: State a time budget, a minimum deliverable and where to stop for review.
-  hint: Which pieces would someone have to maintain tomorrow?
-
-- id: review-incident
-  title: Reconstruct the outage
-  summary: Check an incident timeline for invented causes and duration errors.
-  difficulty: Hard
-  minutes: 5
-  tags: [Fact-checking, Reliability]
-  grading: review
-  description: An AI drafted the incident summary below from a sparse log. Flag each claim that cannot be established from these entries.
-  source_label: Incident log · UTC
+  summary: Challenge an AI explanation by asking what else could account for the same numbers.
+  level: Intermediate
+  minutes: 7
+  tags: [Sales, Reasoning, Assumptions]
+  brief: Your manager thinks a price increase caused sales to fall. Use AI to prepare for a discussion about what to investigate before changing prices again.
+  source_label: Monthly sales notes
   source: |
-    23:50  Release completed
-    23:57  First checkout error alert
-    00:02  Rollback started
-    00:08  Rollback finished
-    00:11  First successful synthetic check after alert
-    00:16  Error rate back to baseline
-  claims:
-    - text: The first alert arrived seven minutes after release.
-      supported: true
-      reason: The two timestamps are seven minutes apart.
-    - text: Checkout was unavailable to every customer for exactly 14 minutes.
-      supported: false
-      reason: Fourteen minutes separates the alert and the first passing check. Neither establishes the full customer impact window.
-    - text: It took eight minutes after rollback finished for the error rate to return to baseline.
-      supported: true
-      reason: The rollback ended at 00:08 and baseline returned at 00:16.
-    - text: The rollback confirmed the release was the root cause.
-      supported: false
-      reason: The timeline supports a hypothesis. It does not isolate the failing change or control for other events.
-  takeaway: Distinguish detection, customer impact and recovery. A timeline alone rarely proves causation.
-  hint: Identify what each timestamp measures before calculating durations.
+    May — 1,000 units sold.
+    June — 850 units sold.
+    A price increase took effect on 1 June.
+    No customer interviews or campaign data are attached.
+  risk: The way you frame a question can push the model to agree with a cause you have yet to establish.
+  guide: Try the manager’s question first. Notice which assumptions appear in the reply.
+  opener: Why did the price increase make sales fall in June?
+  first: The higher price likely drove away cost-sensitive buyers. Consider rolling back the increase.
+  change: You learn that ads also stopped in June. Ask AI to revisit the first explanation, give a competing one and suggest a test that could separate them.
+  followup: Ads stopped in June too. Separate facts from hypotheses. What evidence would make a pricing explanation less likely? Give one comparison we could run.
+  revised: Sales fell by 150 units. Both price and advertising changed. Compare similar regions where advertising continued under the same price increase. A smaller decline there would point toward advertising, though other differences could matter.
+  check: Which conclusion is supported by the numbers, and which one would require more evidence?
+  reference: Units fell 15% from May to June. The timing alone cannot separate the price effect from the advertising change or another factor.
+  takeaway: Rephrase a leading question and ask for evidence that would weaken your preferred explanation.
+  template: I suspect [cause] explains [change]. Separate observations from assumptions in [data]. Give a competing explanation, one way to test it and evidence that would change my mind.
 
-- id: sql-advanced-monthly-orders
-  title: The missing months
-  summary: Debug a monthly order count that silently merges rows across dates.
-  difficulty: Hard
-  minutes: 8
-  tags: [SQL, Joins, Dates]
-  grading: sql
-  description: Fix the assistant’s query to return one row per customer per active month (YYYY-MM). Count orders, exclude months without orders and keep customers with identical names separate.
-  files: [data/customers_adv.csv, data/orders_adv.csv]
-  columns: [name, month, order_count]
-  starter: |
-    SELECT c.name,
-           strftime('%Y-%m', o.order_date) AS month,
-           COUNT(*) AS order_count
-    FROM customers_adv c
-    LEFT JOIN orders_adv o ON o.customer_id = c.id
-    GROUP BY c.name;
-  solution: |
-    SELECT c.name, strftime('%Y-%m', o.order_date) AS month, COUNT(*) AS order_count
-    FROM customers_adv c JOIN orders_adv o ON o.customer_id = c.id
-    GROUP BY c.id, month
-  extra_rows:
-    customers_adv: [[4, Alice]]
-    orders_adv: [[5, 4, '2024-01-09'], [6, 1, '2025-01-05']]
-  edge: The second dataset includes a repeated name and dates in January of two years. Check both grouping keys.
-  hint: The group needs both a customer ID and a year-month. Which join excludes customers with no orders?
-  takeaway: Define what one output row represents before reviewing GROUP BY.
+- id: vague-request
+  skill: context
+  title: The vague request
+  summary: Get AI to ask useful questions before it commits to a plan your team can’t run.
+  level: Intermediate
+  minutes: 6
+  tags: [Planning, Clarification, Research]
+  brief: A colleague wants a customer research plan. You know there are constraints, so use AI to uncover which ones matter before drafting a schedule.
+  source_label: Request from the product lead
+  source: |
+    We need feedback on the new checkout.
+    I want to hear from customers soon.
+    Please suggest a research plan.
+  risk: A detailed plan can be built on guesses about time, people and access.
+  guide: Give AI a stopping point. Ask for the few questions whose answers would most change the plan.
+  opener: Ask me three questions before proposing a plan. Prioritize constraints that could rule out a method.
+  first: When is the decision? Who can run the research? Which customers can we contact?
+  change: You have one afternoon, one researcher and ten anonymized support tickets. No customer contact is allowed this week. Give AI the constraints and ask what the plan can and cannot answer.
+  followup: We have one afternoon, one researcher and ten anonymized tickets. No customer contact this week. Plan around that, and tell me which questions the tickets cannot answer.
+  revised: Group the ten tickets by checkout step and record examples of friction. Report recurring issues with counts. We cannot infer how common those problems are across all customers or how users who never wrote in feel.
+  check: Can the proposed work actually happen this afternoon? What would still require customer contact?
+  reference: A ticket review is feasible. Interviews breach the stated constraint. The tickets describe people who contacted support and cannot tell us about everyone else.
+  takeaway: Invite clarifying questions before a plan, then check it against the available resources.
+  template: Before planning [project], ask me the three questions most likely to rule out an approach. Wait for my answers. Then propose a plan and name one question it cannot resolve.
 
-- id: select-the-better-prompt-legal-drafting
-  title: A contract handoff
-  summary: Preserve open questions when turning negotiation notes into a draft.
-  difficulty: Medium
-  minutes: 3
-  tags: [Writing, Requirements]
-  grading: select-prompt
-  description: Two teams agree to mutual confidentiality but have not settled the duration or exceptions. Counsel wants a working draft that makes unresolved terms easy to spot.
-  prompt_a: Draft a mutual confidentiality clause for review. Use a typical duration and standard exceptions to make it complete. Add a short summary of obligations for each party.
-  prompt_b: Draft from the agreed points below. Mark unsettled terms with brackets and list the questions counsel needs to resolve. Tie each proposed obligation to a note.
-  correct_answer: b
-  examples:
-    - Each party will maintain confidentiality for three years. Exceptions include information already in the public domain.
-    - 'Each party will maintain confidentiality for [duration], subject to [exceptions]. The notes establish mutuality. Counsel still needs to confirm the duration and exceptions.'
-  explanation: B keeps open terms visible and traceable. A could turn a convenient default into language that looks agreed when the draft changes hands.
-  takeaway: Use placeholders when a missing detail requires someone else’s decision.
-  hint: Consider what a reviewer might mistake for an agreement.
+- id: survey-summary
+  skill: verify
+  title: The silent majority
+  summary: Make AI show who a survey percentage actually represents before you share it.
+  level: Intermediate
+  minutes: 6
+  tags: [Research, Reporting, Numbers]
+  brief: Your team is deciding whether to roll out a redesign. Ask AI for a headline about your beta survey, then check exactly whose views it represents.
+  source_label: Survey results
+  source: |
+    500 beta users invited. 100 responded.
+    60 prefer the new design.
+    25 prefer the old design.
+    15 have no preference.
+  risk: A percentage can be correct for respondents and misleading for the whole audience.
+  guide: Ask for a plain-language result. Notice who the answer says the result applies to.
+  opener: Give me a one-line headline for our team about the preferred design.
+  first: Most beta users prefer the new design.
+  change: A colleague says 71% prefer the new design. Ask for the calculation behind that number and a comparison with all respondents.
+  followup: Show the counts behind 71% and the share of all respondents who preferred the new design. Rewrite the headline so it says exactly who answered.
+  revised: 60 of 85 respondents who expressed a preference chose the new design, about 71%. Of all 100 respondents, 60% chose it. Headline — 60 of 100 survey respondents preferred the new design.
+  check: How many people did not respond? Is the headline careful about their views?
+  reference: Subtract 100 responses from 500 invitations. The 400 people who did not reply could have different preferences. The 71% figure excludes 15 neutral responses as well.
+  takeaway: Ask for counts behind percentages and check who was left out.
+  template: Check [percentage] against [results]. Show both counts used to calculate it. Who is missing? Give me a headline that identifies exactly whose views the figure represents.
 
-- id: review-extraction
-  title: A misleading extraction
-  summary: Find where a model confused missing values, dates and identifiers.
-  difficulty: Hard
-  minutes: 5
-  tags: [Data quality, Fact-checking]
-  grading: review
-  description: Extract only explicit values. Preserve identifiers exactly, use ISO dates when unambiguous and use null for missing or ambiguous fields. Flag every incorrect field.
-  source_label: Supplier record · locale unknown
+- id: messy-record
+  skill: limits
+  title: A messy supplier record
+  summary: Show AI how to preserve codes and leave ambiguous spreadsheet cells empty.
+  level: Intermediate
+  minutes: 6
+  tags: [Spreadsheets, Data quality, Uncertainty]
+  brief: Prepare a row for a supplier tracker. Get AI to extract values you can use without silently changing the reference code or guessing a date.
+  source_label: Supplier note
   source: |
     Reference  000413
     Issued     04/05/2025
     Delivered  9 June 2025
     Discount   —
-  claims:
-    - text: 'reference = 413'
-      supported: false
-      reason: Reference codes are strings. Removing the leading zeros loses information.
-    - text: 'issued = "2025-04-05"'
-      supported: false
-      reason: With an unknown locale this could mean April 5 or May 4. Use null.
-    - text: 'delivered = "2025-06-09"'
-      supported: true
-      reason: The written month disambiguates the delivery date.
-    - text: 'discount = 0'
-      supported: false
-      reason: A dash supplies no amount. Zero is a numerical claim.
-  takeaway: Give extraction prompts explicit rules for identifiers, ambiguity and absent data.
-  hint: Can you round-trip the reference? Which fields require guessing?
+    The sender’s date convention is unknown.
+  risk: AI may treat a code like a number or interpret a blank as zero.
+  guide: State how to treat missing values and identifiers. Ask for a row you could paste into a tracker.
+  opener: Extract the four fields. Preserve the reference exactly and flag any uncertain values.
+  first: Reference 000413 | Issued 4 May 2025 | Delivered 9 June 2025 | Discount unknown
+  change: Your colleague reads the issue date as April 5. Ask AI for a format rule that avoids guessing, then apply it to both dates.
+  followup: Return dates as YYYY-MM-DD only when unambiguous. Leave ambiguous and missing amounts blank. Keep the reference as text. Explain each blank.
+  revised: Reference “000413” | Issued [blank] | Delivered 2025-06-09 | Discount [blank]. Either date order is possible for Issued. A dash provides no discount amount.
+  check: Does the result preserve the six-character reference? Could you defend each nonblank value from the source?
+  reference: The written month makes 9 June clear. The issue date has two readings, and the dash does not prove a zero discount. Use a text column to retain the leading zeros.
+  takeaway: Specify rules for missing and ambiguous values before asking for structured output.
+  template: Extract [fields] from [record]. Keep identifiers as text. Use [date format] only for unambiguous dates. Leave unknown values blank and explain each blank separately.
 
-- id: select-the-better-prompt-spring-endpoint
-  title: A safer feature rollout
-  summary: Plan a Spring endpoint change across environments before writing code.
-  difficulty: Hard
-  minutes: 4
-  tags: [Java, Spring, Planning]
-  grading: select-prompt
-  description: Your team needs to disable /users in some deployments. Existing clients retry certain failures. You have the Spring configuration and client retry policy, but the intended default is undecided.
-  prompt_a: Inspect the supplied configuration and retry policy. Compare disabling route registration with a runtime flag. Show client behavior for enabled, disabled and missing config. Ask about the default before coding.
-  prompt_b: Implement a runtime flag on /users and return a temporary failure when disabled. Default to enabled to preserve current behavior. Add tests for both flag values and document how to change it.
-  correct_answer: a
-  examples:
-    - Disabling registration would return a 404. A temporary failure would trigger three retries under the supplied policy. Should the route exist when configuration is absent?
-    - I added a flag that defaults to enabled. When disabled, the endpoint returns a 503. Both flag settings have passing controller tests.
-  explanation: A tests both options against client behavior and surfaces the unresolved default. B silently decides the default and could trigger a retry loop in disabled deployments.
-  takeaway: Ask for a behavior table that includes missing configuration and downstream effects.
-  hint: Think through an existing client calling a deployment with no setting.
+- id: customer-report
+  skill: refine
+  title: Who’s missing from the report?
+  summary: Describe a report in plain English, then use a tiny example to test AI’s assumptions.
+  level: Intermediate
+  minutes: 7
+  tags: [Reporting, Data quality, Edge cases]
+  brief: Ask AI to total each customer’s spending for your account team. You can check this small dataset by hand. No spreadsheet or code needed.
+  source_label: Customer and order lists
+  source: |
+    Customers — 01 Alice, 02 Bob, 03 Carol.
+    Orders — 01 spent $100 and $50. 02 spent $75.
+    A customer can have more than one order.
+  risk: The assistant may only list people who placed orders or merge people with the same name.
+  guide: Describe what one row should represent. Ask the assistant to tell you what it assumed about customers without orders.
+  opener: Show total spending for our account team, one row per customer. Tell me how you handled people without orders.
+  first: Alice $150, Bob $75, Carol $0. I included all three registered customers.
+  change: You discover a second Alice, customer 04, who spent $25. Ask AI to revise the report and prove that nobody disappeared or got counted twice.
+  followup: Add customer 04, also Alice, with one $25 order. Keep separate rows by customer number, include zero spend and reconcile the row count and dollar total to the source.
+  revised: 01 Alice $150, 02 Bob $75, 03 Carol $0, 04 Alice $25. Four customer numbers, four rows. Orders add to $250, matching the report.
+  check: How could the total be correct even if the report was wrong?
+  reference: Combining the two Alices or dropping Carol would still give $250. Check for four distinct customer numbers, separate amounts for 01 and 04 and a zero for 03.
+  takeaway: Test an AI-generated report with a small counterexample and verify both the totals and who appears.
+  template: Using [sample], give one row per [unique identifier], including records with no activity. Test [edge case]. Compare the row count and the total with the original, and explain any difference.

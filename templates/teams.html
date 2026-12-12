@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% set page = "teams" %}
+{% block title %}For teams · AI Dojo{% endblock %}
+{% block body %}
+<div class="wrap reading workshop">
+    <div class="intro">
+        <h1>Practice as a team</h1>
+        <p>Run a 20-minute workshop in pairs. Try different prompts on the same task, compare what AI assumed and leave with one check to use at work.</p>
+    </div>
+    <div class="panel principle">
+        <h2><label for="scenario">Choose a scenario</label></h2>
+        <select id="scenario">
+            {% for task in tasks %}
+            <option value="{{ task.id }}">{{ skills[task.skill].label }} · {{ task.title }}</option>
+            {% endfor %}
+        </select>
+        <p id="team-brief"></p>
+        <div class="actions">
+            <a class="btn primary" id="open-task">Open scenario {{ icon('arrow') }}</a>
+            <button class="btn outline" id="copy-brief">{{ icon('copy',16) }} Copy participant brief</button>
+        </div>
+        <p class="fine">The brief includes the goal and fictional source. Participants can use a fresh chat in their approved AI tool without installing AI Dojo.</p>
+    </div>
+    <section class="agenda">
+        <div class="between"><h2>Facilitator notes</h2>
+            <button class="text-btn" id="plan">{{ icon('download',17) }} Download plan</button>
+        </div>
+        <ol>
+            <li><span>0–3 min</span><div><h3>Set the scene</h3><p>Share the brief. Ask pairs to predict what the assistant could miss. Tell them they choose what to share from their work.</p></div></li>
+            <li><span>3–7 min</span><div><h3>Try different prompts</h3><p>Write independently. Compare how the answers differ. If someone needs a starting point, ask them about this detail.</p><blockquote id="team-guide"></blockquote></div></li>
+            <li><span>7–12 min</span><div><h3>Introduce a change</h3><p>Share this only after the first reply. Have partners try different follow-ups.</p><blockquote id="team-change"></blockquote></div></li>
+            <li><span>12–17 min</span><div><h3>Check the evidence</h3><p id="team-check"></p><blockquote id="team-reference"></blockquote></div></li>
+            <li><span>17–20 min</span><div><h3>Take one habit back to work</h3><p>Invite each person to name a task they do regularly and one check they’ll use next time. Keep transcripts private.</p><blockquote id="team-takeaway"></blockquote></div></li>
+        </ol>
+    </section>
+</div>
+<script type="application/json" id="sessions">{{ tasks|list|tojson }}</script>
+{% endblock %}

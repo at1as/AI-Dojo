@@ -1,29 +1,29 @@
 {% extends "base.html" %}
 {% set page = "index" %}
-{% block title %}{% if saved %}Saved challenges · AI Dojo{% else %}{{ super() }}{% endif %}{% endblock %}
+{% block title %}{% if saved %}Saved scenarios · AI Dojo{% else %}{{ super() }}{% endif %}{% endblock %}
 {% block body %}
 {% if not saved %}
 <section class="hero">
     <img src="/static/dojo.webp" alt="" fetchpriority="high" width="2061" height="763">
     <div class="wrap hero-copy">
         <h1>Sharpen your AI skills<span>.</span></h1>
-        <p>Practice writing better prompts, spotting AI mistakes, and fixing generated code with hands-on challenges.</p>
+        <p>Practice real conversations with AI. Learn what to ask, when to push back, and how to check the answer.</p>
         <div class="actions">
             <a class="btn primary" href="/task/{{ catalog[0].id }}" id="start"><span>Start practicing</span>{{ icon('arrow', 20) }}</a>
-            <button class="btn quiet" id="shuffle">{{ icon('shuffle', 19) }} Random challenge</button>
+            <button class="btn quiet" id="shuffle">{{ icon('shuffle', 19) }} Random scenario</button>
         </div>
     </div>
 </section>
 {% endif %}
-<section class="wrap library" id="library" aria-label="Challenge library" data-saved="{{ 'yes' if saved else 'no' }}">
+<section class="wrap library" id="library" aria-label="Practice library" data-saved="{{ 'yes' if saved else 'no' }}">
     <div class="toolbar">
         <div class="library-title">
-            {% if saved %}<h1>Saved challenges</h1>{% else %}<h2>Challenge library</h2>{% endif %}
-            <span class="count" aria-live="polite" aria-atomic="true"><span id="shown">{{ '…' if saved else catalog|length }}</span><span class="sr"> challenges</span></span>
+            {% if saved %}<h1>Saved scenarios</h1>{% else %}<h2>Practice library</h2>{% endif %}
+            <span class="count" aria-live="polite" aria-atomic="true"><span id="shown">{{ '…' if saved else catalog|length }}</span><span class="sr"> scenarios</span></span>
         </div>
         <div class="search">
             {{ icon('search', 19) }}
-            <input type="search" id="search" placeholder="Search challenges" aria-label="Search challenges" aria-keyshortcuts="/">
+            <input type="search" id="search" placeholder="Search scenarios" aria-label="Search scenarios" aria-keyshortcuts="/">
             <kbd>/</kbd>
         </div>
         <div class="filter-wrap">
@@ -31,9 +31,9 @@
             <form id="filter-panel" hidden>
                 <div class="between"><strong>Filters</strong><button type="button" class="text-btn" data-reset>Clear all</button></div>
                 {% for name, label, options in [
-                  ('type','Format', formats.values()|map(attribute='label')),
-                  ('difficulty','Difficulty',['Easy','Medium','Hard']),
-                  ('status','Progress',['Unstarted','In progress','Solved'])] %}
+                  ('type','Skill', skills.values()|map(attribute='label')),
+                  ('difficulty','Level',['Beginner','Intermediate']),
+                  ('status','Progress',['Unstarted','In progress','Complete'])] %}
                 <fieldset><legend>{{ label }}</legend>
                 {% for value in options %}
                     <label><input type="checkbox" name="{{ name }}" value="{{ value }}">{{ value }}</label>
@@ -46,7 +46,7 @@
                         {% for tag in tags %}<option>{{ tag }}</option>{% endfor %}
                     </select>
                 </label>
-                <button class="btn primary">Show challenges</button>
+                <button class="btn primary">Show scenarios</button>
             </form>
         </div>
         <div class="views" role="group" aria-label="Layout">
@@ -57,9 +57,9 @@
     <div id="filters-active" class="actions" hidden></div>
     <div class="cards" id="cards">
         {% for task in tasks %}
-        <article class="card" {% if saved %}hidden{% endif %} data-id="{{ task.id }}" data-difficulty="{{ task.difficulty }}"
-                 data-type="{{ formats[task.grading].label }}" data-tags="{{ task.tags|join(',') }}">
-            {{ badge(task.grading) }}
+        <article class="card" {% if saved %}hidden{% endif %} data-id="{{ task.id }}" data-difficulty="{{ task.level }}"
+                 data-type="{{ skills[task.skill].label }}" data-tags="{{ task.tags|join(',') }}">
+            {{ badge(task.skill) }}
             {{ bookmark(task) }}
             <div class="card-copy">
                 <h3><a href="/task/{{ task.id }}">{{ task.title }}</a></h3>
@@ -74,15 +74,15 @@
         {% endfor %}
     </div>
     <div id="empty" class="empty" hidden>
-        {{ icon('search', 28) }}<h2>No matching challenges</h2>
+        {{ icon('search', 28) }}<h2>No matching scenarios</h2>
         <p>Try a different search or clear your filters.</p>
         <button class="btn outline" data-reset>Clear search and filters</button>
     </div>
     {% if saved %}
     <div id="no-saves" class="empty" hidden>
         {{ icon('bookmark', 32) }}<h2>Your practice list is empty</h2>
-        <p>Use the bookmark on a challenge to save it here.</p>
-        <a class="btn primary" href="/">Browse challenges {{ icon('arrow') }}</a>
+        <p>Use the bookmark on a scenario to save it here.</p>
+        <a class="btn primary" href="/">Browse scenarios {{ icon('arrow') }}</a>
     </div>
     {% endif %}
 </section>

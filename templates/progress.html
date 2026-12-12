@@ -5,38 +5,40 @@
 <div class="wrap reading progress-page">
     <div class="intro">
         <h1>My progress</h1>
-        <p>Earn 5/5 to solve a challenge. Your best scores, latest answers and drafts stay in this browser.</p>
+        <p>Each completed scenario represents a conversation, a follow-up and a reflection. Your practice stays in this browser.</p>
     </div>
-    <section class="panel overview" aria-label="Progress by format">
+    <section class="panel overview" aria-label="Practice by skill">
         <div class="between">
-            <h2><span id="total"></span> of {{ catalog|length }} solved</h2>
+            <h2><span id="total"></span> of {{ catalog|length }} complete</h2>
             <a class="text-btn" href="/" id="resume"><span>Start practicing</span> {{ icon('arrow') }}</a>
         </div>
         <div class="categories">
-            {% for kind in formats %}
-            <a class="category" data-kind="{{ kind }}" href="/?type={{ formats[kind].label|urlencode }}#library">
+            {% for kind in skills %}
+            <a class="category" data-kind="{{ kind }}" href="/?type={{ skills[kind].label|urlencode }}#library">
                 {{ badge(kind) }}
                 <span></span>
-                <progress max="1" value="0" aria-label="{{ formats[kind].label }} solved"></progress>
+                <progress max="1" value="0" aria-label="{{ skills[kind].label }} complete"></progress>
             </a>
             {% endfor %}
         </div>
     </section>
     <section class="recent">
         <div class="between">
-            <h2>Recent practice</h2>
-            <button class="text-btn" id="export">{{ icon('download',17) }} Export report</button>
+            <h2>Practice journal</h2>
+            <button class="text-btn" id="export" disabled>{{ icon('download',17) }} Export reflections</button>
         </div>
         <div class="panel">
-            <p id="no-activity">Your attempts and drafts will appear here.</p>
+            <p id="no-activity">Your conversations and reflections will appear here.</p>
             <div id="history"></div>
         </div>
+        <p class="fine">The export includes your saved reflections and a reusable prompt template for each completed scenario. You can export conversations separately within each scenario.</p>
     </section>
     <details id="legacy" hidden>
-        <summary>Previous edition</summary>
-        <p>These challenges have changed. Your original grades are kept separately and do not count toward this edition.</p>
-        <button class="text-btn" id="archive">{{ icon('download') }} Download original grades</button>
+        <summary>Previous editions</summary>
+        <p>Your earlier quiz results and drafts are kept separately from conversation practice.</p>
+        <button class="text-btn" id="archive">{{ icon('download') }} Download earlier records</button>
     </details>
-    <button class="text-btn" id="reset">Reset progress</button>
+    <button class="text-btn" id="reset" hidden>Reset practice history</button>
 </div>
+<script type="application/json" id="prompts">{{ prompts|tojson }}</script>
 {% endblock %}

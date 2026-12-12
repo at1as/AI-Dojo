@@ -1,327 +1,313 @@
-import { $, $$, catalog, record, update, refreshProgress, status, taskURL, element, copy, download } from './site.js';
+import { $, $$, catalog, record, update, refreshProgress, status, taskURL, element, copy, download, notify } from './site.js';
 
-const { task: id, kind, field } = $('.practice').dataset;
-const form = $('#work');
-const editor = $('#editor');
-const inputs = $$('#work input');
-const submit = $('#submit');
-const submitText = $('#submit span').textContent;
-const feedback = $('.feedback');
+const { task: id, provider } = $('.practice').dataset;
 const index = catalog.findIndex(t => t.id === id);
 const state = record(id);
-const isReview = kind === 'review';
-let checking = false;
+const form = $('#compose');
+const prompt = $('#prompt');
+const reply = $('#reply');
+const note = $('#note');
+const transcript = $('#transcript');
+const reflection = $('#reflection');
+const history = state.history || [];
+let external = !provider || state.external;
+let bringContext = !!state.bringContext || (!provider && !state.external && history.length > 0);
+let review = state.review;
+let completed = state.completed;
+let pending = false;
+let editingNote = false;
 
-$('#position').textContent = (index + 1) + ' / ' + catalog.length;
 function link(button, task) {
     if (!task) return;
     button.hidden = false;
     button.href = taskURL(task.id);
     button.title = task.title;
 }
+$('#position').textContent = (index + 1) + ' / ' + catalog.length;
 link($('#prev'), catalog[index - 1]);
 link($('#next'), catalog[index + 1]);
 if (document.referrer) {
     const from = new URL(document.referrer);
     if (from.origin === location.origin && from.pathname === '/') {
         $('#return').href = from.pathname + from.search + '#library';
-        if (from.searchParams.has('saved')) $('#return span').textContent = 'Saved challenges';
+        if (from.searchParams.has('saved')) $('#return span').textContent = 'Saved scenarios';
     }
 }
 
-function answer() {
-    if (editor) return editor.value;
-    const selected = inputs.filter(input => input.checked);
-    return isReview ? selected.map(input => Number(input.value)) : selected[0]?.value;
+function persist() {
+    update(id, {
+        history, review, external: !!external, bringContext, completed, note: note.value,
+        prompt: prompt.value, reply: reply.value, updated: Date.now(),
+    });
+    if (!$('#storage-warning').hidden) $('#storage-note').textContent = 'Not saved';
 }
 
-function setAnswer(value) {
-    if (editor) editor.value = value ?? editor.defaultValue;
-    for (const input of inputs) {
-        input.checked = isReview ? value?.includes(Number(input.value)) : value === input.value;
-    }
-    refreshForm();
+function buttons() {
+    const empty = !prompt.value.trim();
+    $('#send').disabled = $('#copy-prompt').disabled = pending || empty;
+    $('#add').disabled = pending || empty || !reply.value.trim();
+    $('#finish button').disabled = !note.value.trim();
+    $('#reset-chat').hidden = !(history.length || prompt.value || reply.value);
 }
 
-function refreshForm() {
-    const value = answer();
-    submit.disabled = checking || !(editor ? value.trim() : value?.length);
-    if (editor) {
-        const lines = editor.value.split('\n').length;
-        $('#lines').textContent = Array.from({ length: lines }, (_, i) => i + 1).join('\n');
-        $('#lines').scrollTop = editor.scrollTop;
-        $('#restore').disabled = editor.readOnly || editor.value === editor.defaultValue;
-        $('#draft-info').textContent = record(id).draft != null ? 'Draft saved on this device' : '';
-    }
+// Treat all conversation text as untrusted, including saved and pasted replies.
+function addTurn({ role, content }) {
+    const row = element('div', null, 'turn ' + role);
+    row.append(element('strong', role === 'user' ? 'You' : 'AI assistant'));
+    content.split(/```[\w-]*\n([\s\S]*?)```/).forEach((part, i) => {
+        if (!part.trim()) return;
+        if (i % 2 || role === 'user') {
+            row.append(element(i % 2 ? 'pre' : 'p', part.trim()));
+            return;
+        }
+        const paragraph = element('p');
+        const text = part.trim().replace(/^#{1,5} (.+)$/gm, '**$1**').replace(/^[ \t]*[-*] /gm, '• ');
+        text.split(/\*\*([^*\n]+)\*\*/).forEach((chunk, j) => {
+            paragraph.append(j % 2 ? element('b', chunk) : chunk);
+        });
+        row.append(paragraph);
+    });
+    transcript.append(row);
 }
 
-function saveDraft() {
+function render() {
+    const count = history.length / 2;
+    const step = Math.min(count, 2);
+    const finished = completed?.at === history.length && !!review;
+    $$('.steps li').forEach((li, i) => {
+        li.classList.toggle('past', i < step || finished);
+        if (i === step && !finished) li.setAttribute('aria-current', 'step');
+        else li.removeAttribute('aria-current');
+    });
+    transcript.hidden = !count;
+    $('#new-context').hidden = count < 2;
+    $('#first-step').hidden = count !== 0;
+    $('#follow-step').hidden = count !== 1;
+    $('#review-step').hidden = count < 2;
+    $('#coaching').hidden = !!review;
+    form.hidden = !!review || count >= 10;
+    $('#limit').hidden = !!review || count < 10;
+    $('#export-chat').hidden = !count;
+    if (provider) $('#mode').value = external ? 'external' : 'live';
+    $('#chat-title span').textContent = external ? 'Use your AI tool' : 'AI conversation';
+    $('#paste').hidden = $('#copy-prompt').hidden = !external;
+    $('#send').hidden = $('#request-review').hidden = $('#review-info').hidden = external;
+    $('#self-review').className = external ? 'btn primary' : 'btn outline';
+    $('#copy-prompt span').textContent = bringContext ? 'Copy with chat' : count ? 'Copy follow-up' : 'Copy with notes';
+    $('#hint').hidden = count >= 2;
+    $('#hint span').textContent = count ? 'Try a follow-up' : 'Try a starter';
+    $('#send span').textContent = count ? 'Send follow-up' : 'Send prompt';
+    prompt.placeholder = count ? 'Ask for a change or a check…' : 'Write your first prompt…';
+    $('#context-info').textContent = external
+        ? bringContext ? 'Copy the source, earlier conversation and follow-up into your new AI tool. Check what you share before pasting.'
+            : count ? 'Send the follow-up in the same chat, then paste the new reply below.'
+            : 'Copy your prompt with the source into a new chat in your AI tool. Only the source and your words go into the prompt.'
+        : 'The assistant sees only the source and your chat. Use fictional details.';
+    reflection.hidden = !review;
+    if (review) showReview();
+    buttons();
+}
+
+function focusSection(node) {
+    node.focus({ preventScroll: true });
+    node.scrollIntoView({ block: 'nearest' });
+}
+
+function recordExchange(answer) {
+    const turns = [{ role: 'user', content: prompt.value.trim() }, { role: 'assistant', content: answer.trim() }];
+    history.push(...turns);
+    bringContext = false;
+    turns.forEach(addTurn);
+    prompt.value = reply.value = '';
+    $('#manual-copy').hidden = true;
+    review = null;
     $('#error').hidden = true;
-    const value = answer();
-    update(id, { draft: value ?? null, updated: Date.now() });
-    refreshForm();
-}
-form.oninput = saveDraft;
-
-function lock(locked) {
-    inputs.forEach(input => { input.disabled = locked; });
-    if (editor) editor.readOnly = locked;
-    refreshForm();
+    persist();
+    render();
+    // Show the start of the new answer, even when it is longer than the chat window.
+    transcript.scrollTop = transcript.lastElementChild.offsetTop;
+    $('#coaching').scrollIntoView({ block: 'nearest' });
 }
 
-$('#hint-btn').onclick = () => {
-    const hint = $('#hint-text');
-    hint.hidden = !hint.hidden;
-    $('#hint-btn').setAttribute('aria-expanded', !hint.hidden);
-    $('#hint-btn span').textContent = hint.hidden ? 'Show hint' : 'Hide hint';
-    if (!hint.hidden) hint.scrollIntoView({ block: 'nearest' });
-};
-
-if (editor) {
-    editor.onscroll = () => { $('#lines').scrollTop = editor.scrollTop; };
-    editor.onkeydown = event => {
-        if ((event.ctrlKey || event.metaKey) && event.key === 'Enter' && !editor.readOnly) {
-            event.preventDefault();
-            form.requestSubmit();
+async function requestAI(route, conversation) {
+    if (pending) return;
+    pending = true;
+    $('#error').hidden = true;
+    $('#error').textContent = '';
+    $('#busy').textContent = route === 'review' ? 'Reviewing your prompts…' : 'Waiting for a reply…';
+    const label = $(route === 'review' ? '#request-review span' : '#send span');
+    const action = label.textContent;
+    label.textContent = route === 'review' ? 'Reviewing…' : 'Sending…';
+    for (const control of $$('.conversation :is(button, textarea, select)')) control.disabled = true;
+    try {
+        const response = await fetch('/api/' + route + '/' + id, {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ conversation }),
+        });
+        const data = await response.json();
+        if (!response.ok) {
+            $('#error').textContent = data.error || 'Request failed. Try again.';
+            return;
         }
-    };
-    $('#restore').onclick = () => {
-        if (confirm('Replace your draft with the starter code?')) {
-            editor.value = editor.defaultValue;
-            saveDraft();
-            editor.focus();
-        }
-    };
-    $('#copy-code').onclick = () => copy(editor.value);
-    for (const button of $$('[data-copy]')) {
-        button.onclick = async () => {
-            try {
-                const response = await fetch('/api/file/' + button.dataset.copy);
-                if (!response.ok) throw new Error();
-                await copy((await response.json()).content);
-            } catch {
-                showError($('#error'), 'Could not load the file. Please try again.');
-            }
-        };
+        return data;
+    } catch {
+        $('#error').textContent = 'Could not reach AI Dojo. Your draft is still here.';
+    } finally {
+        pending = false;
+        label.textContent = action;
+        $('#busy').textContent = '';
+        $('#error').hidden = !$('#error').textContent;
+        if (!$('#error').hidden) $('#error').scrollIntoView({ block: 'nearest' });
+        for (const control of $$('.conversation :is(button, textarea, select)')) control.disabled = false;
+        buttons();
     }
-}
-
-function table(title, columns, rows, unmatched = [], issue = '') {
-    const wrapper = element('div', null, 'table-wrap');
-    const output = element('table');
-    output.createCaption().textContent = title;
-    const header = output.createTHead().insertRow();
-    for (const column of columns) header.append(element('th', column));
-    const body = output.createTBody();
-    for (const [i, row] of rows.entries()) {
-        const tr = body.insertRow();
-        for (const cell of row) tr.insertCell().textContent = cell ?? 'NULL';
-        if (unmatched.includes(i)) {
-            tr.classList.add('mismatch');
-            tr.cells[0].append(element('span', issue));
-        }
-    }
-    wrapper.append(output);
-    if (!rows.length) wrapper.append(element('p', 'No rows returned'));
-    return wrapper;
-}
-
-function assessChoices(result) {
-    inputs.forEach((input, i) => {
-        const label = input.closest('label');
-        const note = label.querySelector('.assessment');
-        const check = result.checks?.[i];
-        const correct = isReview ? check.flag === input.checked : input.value === result.correct;
-        label.classList.toggle('right', correct);
-        label.classList.toggle('wrong', !correct && (isReview || input.checked));
-        note.hidden = !isReview && !correct && !input.checked;
-        if (isReview) {
-            const verdict = check.flag ? (input.checked ? 'Correctly flagged' : 'Missed') :
-                (input.checked ? 'Supported by the source' : 'Correctly kept');
-            note.textContent = verdict + ' · ' + check.reason;
-        } else {
-            note.textContent = correct ? 'Stronger prompt' : 'Your choice';
-        }
-    });
-}
-
-function showResult(result, focus = true) {
-    const passed = result.score === 5;
-    lock(true);
-    $('.submit-row').hidden = true;
-    $('#hint-text').hidden = true;
-    $('#hint-btn').setAttribute('aria-expanded', false);
-    $('#hint-btn span').textContent = 'Show hint';
-    assessChoices(result);
-    feedback.hidden = false;
-    feedback.classList.toggle('passed', passed);
-    $('#verdict').textContent = passed ? 'Challenge solved' : 'Worth another look';
-    $('#score').textContent = result.score + ' / 5';
-    $('#explanation').textContent = result.feedback;
-    const details = $('#details');
-    details.replaceChildren();
-    if (result.examples) {
-        const comparison = element('details', null, 'worked');
-        comparison.append(element('summary', 'Compare example responses'));
-        comparison.append(element('p', 'Illustrative excerpts written for this exercise.'));
-        for (const [i, text] of result.examples.entries()) {
-            const sample = element('p');
-            sample.append(element('strong', i ? 'Prompt B  ' : 'Prompt A  '), text);
-            comparison.append(sample);
-        }
-        details.append(comparison);
-    }
-    if (result.preview) {
-        const { columns, rows } = result.preview;
-        const title = rows.length === 10 ? 'Your output (first 10)' : 'Your output';
-        details.append(table(title, columns, rows, result.extra, 'Extra'));
-        if (result.expected) {
-            details.append(table('Expected output', columns, result.expected, result.missing, 'Missing'));
-        }
-    }
-    if (kind === 'yaml' && result.checks) {
-        const list = element('ul');
-        for (const check of result.checks) {
-            list.append(element('li', (check.ok ? 'Passed · ' : 'Check · ') + check.reason,
-                check.ok ? 'done' : 'issue'));
-        }
-        details.append(list);
-    }
-    if (result.solution) {
-        const solution = element('details', null, 'worked');
-        solution.append(element('summary', 'See a working query'), element('pre', result.solution));
-        details.append(solution);
-    }
-    $('.lesson span').textContent = result.takeaway;
-    $('#retry span').textContent = editor ? 'Edit answer' : 'Try again';
-    $('#retry').className = passed ? 'btn outline' : 'btn primary';
-    const next = $('#continue');
-    next.className = passed ? 'btn primary' : 'btn outline';
-    const remaining = catalog.slice(index + 1).concat(catalog.slice(0, index))
-        .find(t => status(t.id) !== 'Solved');
-    if (remaining) link(next, remaining);
-    else {
-        next.href = '/progress';
-        $('#continue span').textContent = 'View progress';
-    }
-    if (focus) {
-        feedback.focus({ preventScroll: true });
-        feedback.scrollIntoView({ block: 'nearest' });
-    }
-}
-
-$('#retry').onclick = () => {
-    feedback.hidden = true;
-    $('.submit-row').hidden = false;
-    for (const label of $$('.choice')) {
-        label.classList.remove('right', 'wrong');
-        label.querySelector('.assessment').hidden = true;
-    }
-    if (!editor && !isReview) setAnswer(null);
-    update(id, { draft: answer() ?? '', updated: Date.now() });
-    lock(false);
-    (editor || inputs[0]).focus({ preventScroll: true });
-    form.scrollIntoView({ block: 'nearest' });
-};
-
-function showError(node, message) {
-    node.hidden = false;
-    node.textContent = message;
-}
-
-async function post(route, data) {
-    const response = await fetch('/api/' + route + '/' + id, {
-        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data),
-    });
-    if (!response.headers.get('content-type')?.includes('application/json')) {
-        throw new Error('Could not reach AI Dojo. Check the local server and try again.');
-    }
-    const result = await response.json();
-    if (!response.ok) throw new Error(result.error || 'Please try again.');
-    return result;
 }
 
 form.onsubmit = async event => {
     event.preventDefault();
-    if (submit.disabled || !feedback.hidden) return;
-    checking = true;
-    const value = answer();
-    lock(true);
-    $('#error').hidden = true;
-    $('#submit span').textContent = 'Checking…';
-    try {
-        const result = await post('grade', { [field]: value });
-        const previous = record(id);
-        update(id, {
-            result, value, draft: null, attempts: (previous.attempts || 0) + 1,
-            best: Math.max(previous.best || 0, result.score), updated: Date.now(),
-        });
-        refreshProgress();
-        showResult(result);
-    } catch (error) {
-        showError($('#error'), error.message);
-    } finally {
-        checking = false;
-        lock(!feedback.hidden);
-        $('#submit span').textContent = submitText;
+    if (pending || form.hidden || !prompt.value.trim()) return;
+    if (external) {
+        if (reply.value.trim()) recordExchange(reply.value);
+        return;
+    }
+    const data = await requestAI('chat', [...history, { role: 'user', content: prompt.value.trim() }]);
+    if (data) recordExchange(data.reply);
+};
+prompt.onkeydown = event => {
+    if (!external && event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
+        event.preventDefault();
+        form.requestSubmit();
     }
 };
+form.oninput = () => {
+    $('#manual-copy').hidden = true;
+    buttons();
+    persist();
+};
+$('#hint').onclick = () => {
+    if (prompt.value && !confirm('Replace your draft with the suggested prompt?')) return;
+    prompt.value = $$('.sample-prompt')[history.length ? 1 : 0].textContent;
+    form.oninput();
+    prompt.focus();
+};
+if (provider) $('#mode').onchange = () => {
+    external = $('#mode').value === 'external';
+    bringContext = external && history.length > 0;
+    $('#manual-copy').hidden = true;
+    $('#error').hidden = true;
+    persist();
+    render();
+};
 
-setAnswer(state.draft ?? state.value);
-if (state.result && state.draft == null) showResult(state.result, false);
-
-if ($('#coach')) {
-    const chat = $('#chat');
-    const input = $('#chat textarea');
-    const transcript = $('#transcript');
-    const history = [];
-    $('#coach-btn').onclick = () => { $('#coach').showModal(); input.focus(); };
-    $('#dismiss').onclick = () => $('#coach').close();
-    $('#export-chat').onclick = () => download(id + '-chat.txt',
-        history.map(m => m.role + '\n' + m.content).join('\n\n'));
-    function appendMessage(role, content) {
-        history.push({ role, content });
-        const item = element('div');
-        item.append(element('strong', role === 'user' ? 'You' : 'Coach'));
-        // Keep provider text inert. Only fenced blocks receive special formatting.
-        const parts = role === 'user' ? [content] : content.split(/```[\w-]*\n([\s\S]*?)```/);
-        parts.forEach((part, index) => {
-            if (part.trim()) item.append(element(index % 2 ? 'pre' : 'p', part.trim()));
-        });
-        transcript.append(item);
-        transcript.scrollTop = transcript.scrollHeight;
-    }
-    input.onkeydown = event => {
-        if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
-            event.preventDefault();
-            chat.requestSubmit();
-        }
-    };
-    chat.onsubmit = async event => {
-        event.preventDefault();
-        if (!input.value.trim() || input.disabled) return;
-        const question = input.value.trim();
-        input.disabled = true;
-        $('#chat .primary').disabled = true;
-        $('#chat-error').hidden = true;
-        const waiting = element('p', 'Thinking…');
-        transcript.append(waiting);
-        try {
-            const response = await post('chat', {
-                conversation: [...history.slice(-18), { role: 'user', content: question }],
-                draft: $('#attach').checked ? editor.value : '',
-            });
-            appendMessage('user', question);
-            appendMessage('assistant', response.reply);
-            input.value = '';
-            $('#export-chat').disabled = false;
-        } catch (error) {
-            showError($('#chat-error'), error.message);
-        } finally {
-            waiting.remove();
-            input.disabled = false;
-            $('#chat .primary').disabled = false;
-            if ($('#coach').open) input.focus();
-        }
-    };
+$('#copy-source').onclick = () => copy($('#source').textContent);
+$('#copy-template').onclick = () => copy($('#prompt-template').textContent);
+function conversationText() {
+    return history.map(m => (m.role === 'user' ? 'You' : 'AI assistant') + '\n' + m.content).join('\n\n');
 }
+$('#copy-prompt').onclick = async () => {
+    const parts = [];
+    if (!history.length || bringContext) parts.push('Source material\n' + $('#source').textContent);
+    if (bringContext) parts.push('Prior conversation\n' + conversationText(), 'My new request');
+    const text = [...parts, prompt.value].join('\n\n');
+    try {
+        await navigator.clipboard.writeText(text);
+        notify(bringContext ? 'Prompt, source and chat copied' : history.length ? 'Follow-up copied' : 'Prompt and source copied');
+        reply.focus();
+    } catch {
+        $('#manual-copy').hidden = false;
+        $('#manual-copy').open = true;
+        const box = $('#manual-copy textarea');
+        box.value = text;
+        box.select();
+    }
+};
+$('#example-btn').onclick = () => $('#example').showModal();
+$('#dismiss').onclick = $('#back-to-practice').onclick = () => $('#example').close();
+$('#export-chat').onclick = () => download(id + '-chat.txt', conversationText());
+$('#reset-chat').onclick = () => {
+    if (!confirm('Clear this conversation, drafts and feedback? Your saved reflection and completion will stay.')) return;
+    update(id, { history: [], prompt: '', reply: '', review: null, note: '', bringContext: false,
+        completed: completed ? { note: completed.note } : null });
+    location.reload();
+};
+
+function showReview() {
+    const body = $('#personal');
+    body.replaceChildren();
+    const ai = review.type === 'ai';
+    $('#source-check').hidden = !ai;
+    $('.reference').hidden = ai;
+    if (ai) {
+        body.append(element('h3', 'AI feedback on prompt ' + review.turn),
+            element('blockquote', history[(review.turn - 1) * 2].content),
+            element('p', review.observation),
+            element('h3', 'What to check next'), element('p', review.improvement),
+            element('blockquote', review.suggestion));
+    } else {
+        body.append(element('h3', 'Your first prompt'), element('blockquote', history[0].content),
+            element('h3', 'Your latest prompt'), element('blockquote', history[history.length - 2].content),
+            element('p', 'Which instruction changed the answer? What did the assistant assume, even after your follow-up?'));
+    }
+    const done = completed && !editingNote && completed.at === history.length;
+    $('#use-suggestion').hidden = !ai;
+    $('#try-more').hidden = history.length >= 20 || !!done;
+    $('#finish').hidden = !!done;
+    $('#finished').hidden = !done;
+    if (done) {
+        $('#saved-note').textContent = completed.note;
+        const next = catalog.slice(index + 1).concat(catalog.slice(0, index))
+            .find(t => status(t.id) !== 'Complete');
+        if (next) link($('#continue'), next);
+        else {
+            $('#continue').href = '/progress';
+            $('#continue span').textContent = 'View progress';
+        }
+    }
+}
+
+function beginReview(data) {
+    review = data;
+    $('#error').hidden = true;
+    persist();
+    render();
+    focusSection(reflection);
+}
+
+$('#request-review').onclick = async () => {
+    const data = await requestAI('review', history);
+    if (data) beginReview({ type: 'ai', ...data });
+};
+$('#self-review').onclick = () => beginReview({ type: 'self' });
+function resume(suggestion) {
+    if (suggestion && prompt.value && !confirm('Replace your draft with this suggested prompt?')) return;
+    if (suggestion) prompt.value = suggestion;
+    review = null;
+    persist();
+    render();
+    focusSection(prompt);
+}
+$('#use-suggestion').onclick = () => resume(review.suggestion);
+$('#revise').onclick = () => resume();
+$('#edit-note').onclick = () => {
+    editingNote = true;
+    render();
+    focusSection(note);
+};
+note.oninput = () => { persist(); buttons(); };
+$('#finish').onsubmit = event => {
+    event.preventDefault();
+    if (!note.value.trim() || !review) return;
+    completed = { note: note.value.trim(), at: history.length };
+    editingNote = false;
+    persist();
+    refreshProgress();
+    render();
+    focusSection($('#continue'));
+};
+
+prompt.value = state.prompt || '';
+reply.value = state.reply || '';
+note.value = state.note || '';
+history.forEach(addTurn);
+render();
+transcript.scrollTop = transcript.scrollHeight;

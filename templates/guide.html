@@ -21,26 +21,31 @@
     {{ principle('01', 'Start with the decision',
         'A summary for a VP deciding on a launch needs different evidence than a handoff to the engineers on call. Say who will read it and what they will do next.',
         'Use [source] to help [reader] decide [decision]. In [length], compare the options, give one risk for each and identify what is still unknown.',
-        'select-the-better-prompt-project-summary', 'The executive summary') }}
+        'one-minute-update', 'The one-minute update') }}
     {{ principle('02', 'Check the claim against the source',
         'Pair each claim with a passage you can inspect. A model can invent a quote just as easily as a conclusion, so open the source and check it yourself.',
         'For each factual claim in [draft], quote the supporting words in [source]. Flag claims with no match and preserve conditions, dates and scope in your rewrite.',
-        'review-release-notes', 'Spot the hallucinations') }}
+        'speed-claim', 'Can we say “twice as fast”?') }}
     {{ principle('03', 'Keep uncertainty visible',
         '“We could ship Friday” can become “We will ship Friday” in a tidy recap. Give the model a place to put proposals and unresolved details.',
         'Extract commitments from [notes] into a table with owner, action and deadline. Leave missing fields blank. List proposals separately with their unresolved conditions.',
-        'review-meeting', 'Who promised what?') }}
-    {{ principle('04', 'Ask for a counterexample',
-        'A plausible explanation of code is weak evidence. Ask for the smallest input that makes the old and new versions disagree, then run both.',
-        'Compare [old code] with [new code] against [requirement]. Find a small input where their outputs differ. Predict each result and write a regression test I can run.',
-        'select-the-better-prompt-code-review', 'A focused code review') }}
-    {{ principle('05', 'Test the edge cases',
-        'Correct numbers on one example can hide a grouping error. Try an empty group, a duplicate name and a boundary date. Work out the expected rows before running the query.',
-        'For [query], describe what one output row represents. Create a tiny dataset with [edge case], show the expected rows and explain how to check them in [database].',
-        'sql-advanced-monthly-orders', 'The missing months') }}
+        'meeting-recap', 'Who promised what?') }}
+    {{ principle('04', 'Ask what the assistant can see',
+        'A reference to a report is easy to mistake for access to the report. Check what the assistant has received before asking it to quote a missing file.',
+        'Which of [documents] can you actually read in this chat? Use only what you can inspect. List the exact excerpt I need to provide to answer [question].',
+        'missing-attachment', 'The missing attachment') }}
+    {{ principle('05', 'Change one thing at a time',
+        'When a plan changes, a model can quietly drop the most important part of the original brief. State the new constraint and the commitments that must survive it.',
+        'Revise [draft] for [new constraint]. Keep [requirements] intact. List what changed and show how I can check whether the revised plan still fits.',
+        'last-minute-change', 'A last-minute change') }}
+    <div class="about">
+        <h2>Practice with a colleague</h2>
+        <p>Try the same scenario separately. Compare which details you each gave the assistant and what it assumed. Pick a claim from each answer and check it against the original source. Agree on one thing you’ll both do next time.</p>
+        <a class="text-btn" href="/teams">Run a 20-minute team session {{ icon('arrow') }}</a>
+    </div>
     <div class="about">
         <h2>About AI Dojo</h2>
-        <p><a href="https://www.jasonwillems.com">Jason Willems</a> created this open-source practice space for people who use AI at work. Read <a href="https://www.jasonwillems.com/ai/llm/2025/09/28/Introducing-AI-Dojo/">the original project story</a>, browse <a href="https://www.jasonwillems.com/ai/llm/2025/08/01/Vibe-Coding/">Jason’s notes on coding with AI</a> or <a href="https://github.com/at1as/AI-Dojo">contribute a challenge</a>.</p>
+        <p><a href="https://www.jasonwillems.com">Jason Willems</a> created this open-source practice space for people who use AI at work. Read <a href="https://www.jasonwillems.com/ai/llm/2025/09/28/Introducing-AI-Dojo/">the original project story</a>, browse <a href="https://www.jasonwillems.com/ai/llm/2025/08/01/Vibe-Coding/">Jason’s notes on coding with AI</a> or <a href="https://github.com/at1as/AI-Dojo">contribute a scenario</a>.</p>
     </div>
 </div>
 {% endblock %}
